@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Abstract speech bubble; deliberately not a hand shape, since no sign is depicted. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,36h40a6,6 0,0 1,6 6v22a6,6 0,0 1,-6 6H52l-12,10v-10h-6a6,6 0,0 1,-6 -6V42a6,6 0,0 1,6 -6z" />
+    <path
+        android:fillColor="#FF0B5D53"
+        android:pathData="M42,53m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0M54,53m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0M66,53m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+</vector>

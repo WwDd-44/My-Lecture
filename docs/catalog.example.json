@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": 2,
+  "signLanguage": "sdl",
+  "signLanguageName": "لغة الإشارة السعودية (Saudi Sign Language)",
+  "notice": "EXAMPLE ONLY. Reviewer names, dates and files below are placeholders showing the required fields. Do not ship this file.",
+  "entries": [
+    {
+      "id": "greeting.salam",
+      "phraseAr": "السلام عليكم",
+      "aliases": ["سلام عليكم"],
+      "mediaPath": "videos/greeting.salam.v1.mp4",
+      "contentVersion": 1,
+      "reviewStatus": "APPROVED",
+      "reviewedBy": "<review panel or reviewer IDs>",
+      "reviewedOn": "2026-11-02",
+      "reviewNotes": "<signer, recording session, reviewer comments>",
+      "demo": false
+    },
+    {
+      "id": "courtesy.thank_you",
+      "phraseAr": "شكرا",
+      "aliases": ["شكرا لك"],
+      "mediaPath": "videos/courtesy.thank_you.v1.mp4",
+      "contentVersion": 1,
+      "reviewStatus": "PENDING_REVIEW",
+      "reviewNotes": "Recorded, awaiting review. The app will NOT play this video.",
+      "demo": false
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": 1,
+  "signLanguage": "sdl",
+  "signLanguageName": "لغة الإشارة السعودية (Saudi Sign Language)",
+  "notice": "DEMO CATALOG. No reviewed sign videos have been supplied. Every phrase below is a demo record with no sign content. Phrases and aliases must be confirmed, and every video recorded and approved, by fluent Deaf signers of Saudi Sign Language before any entry is set to APPROVED.",
+  "entries": [
+    {
+      "id": "greeting.salam",
+      "phraseAr": "السلام عليكم",
+      "aliases": ["سلام عليكم"],
+      "mediaPath": null,
+      "contentVersion": 1,
+      "reviewStatus": "DEMO_PLACEHOLDER",
+      "reviewNotes": "Demo record. Sign video not supplied.",
+      "demo": true
+    },
+    {
+      "id": "greeting.salam_reply",
+      "phraseAr": "وعليكم السلام",
+      "aliases": [],
+      "mediaPath": null,
+      "contentVersion": 1,
+      "reviewStatus": "DEMO_PLACEHOLDER",
+      "reviewNotes": "Demo record. Sign video not supplied.",
+      "demo": true
+    },
+    {
+      "id": "greeting.good_morning",
+      "phraseAr": "صباح الخير",
+      "aliases": [],
+      "mediaPath": null,
+      "contentVersion": 1,
+      "reviewStatus": "DEMO_PLACEHOLDER",
+      "reviewNotes": "Demo record. Sign video not supplied.",
+      "demo": true
+    },
+    {
+      "id": "courtesy.thank_you",
+      "phraseAr": "شكرا",
+      "aliases": ["شكرا لك"],
+      "mediaPath": null,
+      "contentVersion": 1,
+      "reviewStatus": "DEMO_PLACEHOLDER",
+      "reviewNotes": "Demo record. Sign video not supplied.",
+      "demo": true
+    },
+    {
+      "id": "question.how_are_you",
+      "phraseAr": "كيف حالك",
+      "aliases": ["كيف الحال", "كيفك"],
+      "mediaPath": null,
+      "contentVersion": 1,
+      "reviewStatus": "DEMO_PLACEHOLDER",
+      "reviewNotes": "Demo record. Sign video not supplied. Aliases are placeholders pending review.",
+      "demo": true
+    },
+    {
+      "id": "request.need_help",
+      "phraseAr": "أحتاج مساعدة",
+      "aliases": ["أحتاج إلى مساعدة"],
+      "mediaPath": null,
+      "contentVersion": 1,
+      "reviewStatus": "DEMO_PLACEHOLDER",
+      "reviewNotes": "Demo record. Sign video not supplied.",
+      "demo": true
+    },
+    {
+      "id": "question.where_restroom",
+      "phraseAr": "أين دورة المياه",
+      "aliases": ["وين دورة المياه"],
+      "mediaPath": null,
+      "contentVersion": 1,
+      "reviewStatus": "DEMO_PLACEHOLDER",
+      "reviewNotes": "Demo record. Sign video not supplied. Alias is a placeholder pending review.",
+      "demo": true
+    },
+    {
+      "id": "farewell.goodbye",
+      "phraseAr": "مع السلامة",
+      "aliases": [],
+      "mediaPath": null,
+      "contentVersion": 1,
+      "reviewStatus": "DEMO_PLACEHOLDER",
+      "reviewNotes": "Demo record. Sign video not supplied.",
+      "demo": true
+    },
+    {
+      "id": "demo.playback_test",
+      "phraseAr": "اختبار تشغيل الفيديو",
+      "aliases": [],
+      "mediaPath": "videos/playback_test_not_sign_language.mp4",
+      "contentVersion": 1,
+      "reviewStatus": "PLAYBACK_TEST",
+      "reviewNotes": "Generated test pattern used only to verify the video player. NOT sign language.",
+      "demo": true
+    }
+  ]
+}

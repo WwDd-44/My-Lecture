@@ -1,0 +1,347 @@
+# جسر الإشارة · SignBridge (prototype)
+
+An Android app that turns short Arabic speech (or typed text) into text and
+shows the matching **reviewed** sign-language video.
+
+> **Scope.** This is a *phrase-based prototype*. It recognises a fixed list of
+> approved Arabic phrases (plus explicitly approved aliases) and plays the sign
+> video reviewed for that phrase. It is **not** general or linguistically
+> complete speech-to-sign translation. It never builds sentences by joining
+> word videos, and it never shows missing or unreviewed media as a translation.
+>
+> **Content status.** The target is **Saudi Sign Language**. **No reviewed sign
+> videos have been supplied yet.** The bundled catalog contains only clearly
+> labelled demo phrase records ("sign video not supplied") and one neutral
+> test-pattern clip that exists only to prove playback works. That clip is
+> labelled in the app as *not sign language*. All content must be validated by
+> fluent Deaf signers before release.
+
+## Features
+
+| Area | What it does |
+|---|---|
+| Speech input | Large microphone button with idle / preparing / listening (level meter) / processing / error states. Microphone permission is requested only on first tap. One short utterance per tap (auto-stops after 15 s); tap again to finish early, or tap "إلغاء" to cancel. |
+| Recognition mode | Uses Android `SpeechRecognizer` with `ar-SA`. On Android 13+ it uses the **on-device** recognizer when an Arabic model is installed. On Android 12 it tries on-device and falls back if Arabic is rejected. Otherwise it uses the **system recognition service** and tells the user it may send audio over the network. |
+| Transcript | The final transcript goes into an editable field, with alternative hypotheses offered as chips. Nothing is translated until the user taps **ترجم**. |
+| Text input | Typing works without microphone permission or any recognition service. |
+| Matching | Whole-phrase, longest-first matching of approved phrases and aliases after conservative Arabic normalization. The result lists the matched content IDs and the unsupported text, in order. No words are dropped. |
+| Result states | Complete translation · phrase known but no reviewed video · playback test only · several separate phrases (not a sentence) · partial (unsupported words) · unsupported. |
+| Video | Media3 ExoPlayer: play/pause, replay, speed 0.5× / 0.75× / 1×. Auto-plays only for a complete single-phrase result. |
+| Lifecycle | Duplicate recognition sessions are blocked. Late results from cancelled sessions and translations for text that has since changed are discarded. When the app goes to the background the microphone is released and the player is released, then restored paused at the same position. |
+| Content | `catalog.json` is validated and imported into Room. A catalog can be bundled in the APK or pushed to the device folder without a rebuild. See [docs/CONTENT_GUIDE.md](docs/CONTENT_GUIDE.md). |
+| UI | Arabic labels, forced RTL layout, Material 3 (dynamic colour on Android 12+), dark mode, TalkBack live regions for status changes. |
+
+No backend, accounts, paid APIs or avatar. The app doesn't request the
+`INTERNET` permission. Only the system speech service (outside the app) may use
+the network.
+
+## From clone to running in the emulator (Windows, no phone needed)
+
+These steps assume a Windows 10/11 laptop with no Android tooling. Run the
+commands in **PowerShell**. Each step says how to check that it worked.
+
+### What you need
+
+| Tool | Version | Notes |
+|---|---|---|
+| Git | any recent | `winget install Git.Git` |
+| Android Studio | current stable | Includes a JDK (JBR), SDK Manager, emulator and AVD Manager. `winget install Google.AndroidStudio` |
+| JDK | 17 or newer | Android Studio's bundled JBR is enough |
+| Android SDK Platform | 36 | installed in step 3 |
+| Android SDK Build-Tools | 35.0.0 | AGP 8.13's default |
+| Android SDK Platform-Tools, Emulator | latest | for `adb` and the emulator |
+| Emulator system image | Android 16 (API 36), x86_64, **Google APIs** or **Google Play** | Plain AOSP images have no speech recognition service |
+| Gradle | 8.14.3 | Downloaded automatically by `gradlew.bat`; don't install it |
+| Disk / RAM | about 15 GB free, 16 GB RAM recommended | The system image alone unpacks to about 4.3 GB |
+
+> The SDK at `C:\Program Files (x86)\Android\android-sdk` (installed by Visual
+> Studio) contains only `platforms/android-35`. It is not enough. Use the SDK
+> Android Studio installs.
+
+### 1. Install Git and Android Studio
+
+```powershell
+winget install Git.Git
+winget install Google.AndroidStudio
+```
+
+Open a **new** PowerShell window afterwards so `git` is on the PATH.
+Check: `git --version` prints a version.
+
+### 2. Clone the repository
+
+> **Maintainer note:** the remote `https://github.com/WwDd-44/My-Lecture.git`
+> exists, but no commit had been pushed when this guide was written. Commit and
+> push first (`git add -A`, `git commit`, `git push -u origin main`), or cloning
+> gives you an empty folder.
+
+```powershell
+cd $HOME\source          # any short folder; avoid very deep paths (see step 5)
+git clone https://github.com/WwDd-44/My-Lecture.git
+cd My-Lecture
+```
+
+Check: the folder contains `gradlew.bat`, `settings.gradle.kts` and `app\`.
+
+### 3. First Android Studio run: install the SDK
+
+1. Start Android Studio and pick **Standard** setup. It installs the SDK to
+   `%LOCALAPPDATA%\Android\Sdk`, plus the emulator and platform-tools.
+2. Open **More Actions → SDK Manager** (or *Settings → Languages & Frameworks → Android SDK*):
+   - **SDK Platforms:** tick **Android 16 ("Baklava", API 36)**.
+   - **SDK Tools:** tick **Android SDK Build-Tools 35.0.0** (enable *Show
+     Package Details*), **Android SDK Platform-Tools** and **Android Emulator**.
+   - Click **Apply** and accept the licences.
+
+Check: `%LOCALAPPDATA%\Android\Sdk\platforms\android-36` and
+`%LOCALAPPDATA%\Android\Sdk\build-tools\35.0.0` exist.
+
+### 4. Open the project
+
+**File → Open →** the `My-Lecture` folder. Android Studio creates
+`local.properties` (with `sdk.dir`) and runs a Gradle sync. The first sync
+downloads Gradle and the dependencies, which takes a few minutes.
+Check: the sync finishes without red errors in the *Build* tab.
+
+### 5. Build, test and lint (optional for the command line)
+
+To use the command line, point it at Android Studio's JDK and SDK in the same
+PowerShell window:
+
+```powershell
+$env:JAVA_HOME    = "C:\Program Files\Android\Android Studio\jbr"
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+$env:Path         = "$env:ANDROID_HOME\platform-tools;$env:ANDROID_HOME\emulator;$env:Path"
+
+.\gradlew.bat assembleDebug        # debug APK -> app\build\outputs\apk\debug\app-debug.apk
+.\gradlew.bat testDebugUnitTest    # JVM unit tests -> app\build\reports\tests\
+.\gradlew.bat lintDebug            # Android lint  -> app\build\reports\lint-results-debug.html
+```
+
+Check: each command ends with `BUILD SUCCESSFUL`.
+
+**Path-length note.** If AAPT2 fails with `Daemon startup failed … Windows
+Universal C Runtime`, the cause is Windows' 260-character path limit (a very
+deep project folder or `GRADLE_USER_HOME`). Move the project to a shorter
+path, enable Windows long paths, or add
+`-Pandroid.aapt2FromMavenOverride=$env:ANDROID_HOME\build-tools\35.0.0\aapt2.exe`
+to the Gradle command.
+
+### 6. Create the emulator (AVD)
+
+1. Check hardware acceleration:
+   ```powershell
+   emulator -accel-check
+   ```
+   Expect `WHPX ... is installed and usable`. If not, enable the Windows
+   features **Windows Hypervisor Platform** and **Virtual Machine Platform**
+   (*Turn Windows features on or off*), then reboot.
+2. In Android Studio, open **Device Manager → + → Create Virtual Device**,
+   choose **Pixel 6**, then the system image **API 36, x86_64, "Google APIs"**
+   or **"Google Play"** (click the download arrow next to it). Finish.
+
+Command-line alternative, after installing the image with the SDK Manager:
+```powershell
+avdmanager create avd -n sb36 -k "system-images;android-36;google_apis;x86_64" -d pixel_6
+```
+
+### 7. Prepare your laptop microphone (only for speech input)
+
+1. **Settings → Privacy & security → Microphone**: turn on *Microphone access*
+   and *Let desktop apps access your microphone*.
+2. **Settings → System → Sound → Input**: choose your real microphone (for
+   example *Microphone Array (Realtek)*) as the default input. The emulator
+   records from the Windows **default** input device. Virtual devices such as
+   *Steam Streaming Microphone* only give silence.
+
+### 8. Start the emulator with microphone input
+
+By default the emulator **sends silence** instead of your microphone audio.
+Turn host audio on in one of these ways:
+
+- **Command line (recommended):**
+  ```powershell
+  emulator -avd sb36 -allow-host-audio
+  ```
+  Use your AVD name; `emulator -list-avds` lists them. Do **not** add
+  `-no-audio`, which disables audio completely.
+- **From Android Studio:** start the AVD, then in the emulator toolbar open
+  **⋯ (Extended controls) → Microphone** and turn on **Virtual microphone uses
+  host audio input**. This switch resets every time the emulator restarts.
+
+Wait until the Android home screen appears. Keep the emulator window open:
+closing it shuts the virtual device down.
+
+### 9. Install and start the app
+
+In Android Studio, select the emulator in the device drop-down and press
+**Run ▶**. Or from the command line:
+
+```powershell
+adb devices                                           # should list emulator-5554  device
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+adb shell am start -n org.signbridge.app/.MainActivity
+```
+
+### 10. Type Arabic in the emulator
+
+Your laptop keyboard can't type Arabic into the emulator. Use one of these:
+
+- **Easiest:** at the bottom of the app, tap **العبارات المدعومة** (supported
+  phrases), then tap a phrase. It is copied into the text field.
+- **Arabic on-screen keyboard:** tap the text field, then open the keyboard's
+  ⚙ settings (Gboard) → **Languages → Add keyboard → العربية**. Switch
+  keyboards with the 🌐 key.
+
+Then tap **ترجم إلى لغة الإشارة**.
+
+### 11. Supported demo phrases (exact text)
+
+All are demo records. No reviewed sign video exists yet, so the expected
+result for each is **"العبارة معروفة، لكن فيديو الإشارة المعتمد غير متوفر بعد"**
+(phrase known, sign video not supplied). The one exception is the playback
+test.
+
+| Phrase to type | Approved aliases (same result) | Content ID |
+|---|---|---|
+| `السلام عليكم` | `سلام عليكم` | `greeting.salam` |
+| `وعليكم السلام` | – | `greeting.salam_reply` |
+| `صباح الخير` | – | `greeting.good_morning` |
+| `شكرا` | `شكرا لك` | `courtesy.thank_you` |
+| `كيف حالك` | `كيف الحال`, `كيفك` | `question.how_are_you` |
+| `أحتاج مساعدة` | `أحتاج إلى مساعدة` | `request.need_help` |
+| `أين دورة المياه` | `وين دورة المياه` | `question.where_restroom` |
+| `مع السلامة` | – | `farewell.goodbye` |
+| `اختبار تشغيل الفيديو` | – | `demo.playback_test`: plays the test-pattern clip under a red "playback test only, not sign language" banner |
+
+Diacritics, hamza forms (`أ/ا`), `ة/ه`, `ى/ي` and punctuation are ignored, so
+`السَّلامُ عليكم!` also matches. Other inputs to try:
+
+| Input | Expected result |
+|---|---|
+| `السلام عليكم كيف حالك` | Two separate phrases, explicitly *not* a sentence translation |
+| `السلام عليكم يا أحمد` | Partial: `يا أحمد` listed as unsupported |
+| `أين المحطة` | Unsupported |
+| `السلام` | Unsupported. A single word of a phrase is not matched on its own. |
+
+### 12. Test real Arabic speech
+
+1. Tap the microphone button. On the first tap, allow the permission (**While
+   using the app**).
+2. Say one short phrase from the table, for example *"السلام عليكم"*, then stop
+   talking. Recording also stops after 15 seconds, or tap the button again.
+3. Read the result carefully. These are **different** levels of success:
+
+| What you see | What it proves |
+|---|---|
+| Red stop button, "أستمع إليك…", level bar | Only that a recognition session started. **Not** that audio arrives or that Arabic works. |
+| The level bar **moves while you speak** | Your laptop's audio reaches the emulator |
+| "جارٍ معالجة الكلام…" then **Arabic text appears in the text field** | **Real transcription worked.** Check that the text matches what you said. |
+| `لم يُلتقط أي كلام` / `لم يُتعرَّف على كلام واضح` | The session ran but no usable speech was recognised (silence, wrong input device, or host audio off) |
+| `اللغة العربية غير متاحة…` | The emulator's speech service does not offer Arabic |
+| `تعذّر الاتصال بخدمة التعرف…` | The speech service needed the network and failed |
+| `لا توجد خدمة تعرّف على الكلام…` | The system image has no recognition service (use a Google APIs / Google Play image) |
+
+The small grey line under the button says which recognizer was used. On the
+tested emulator image it reported that on-device recognition does not support
+Arabic, so the **system service is used and may send audio over the network**.
+The emulator needs internet access for that.
+
+Typed input (steps 10–11) always works, even if speech does not.
+
+### Troubleshooting
+
+- **Level bar never moves:** the emulator was started without
+  `-allow-host-audio` (or the Extended-controls switch is off), the Windows
+  default input is a virtual device, or microphone privacy blocks desktop apps.
+- **`adb` says "waiting for device" or "error: closed":** the emulator window
+  was closed or the emulator stopped. Start it again (step 8).
+- **Mic permission was denied permanently:** tap **فتح الإعدادات** in the app,
+  or run `adb shell pm grant org.signbridge.app android.permission.RECORD_AUDIO`.
+
+## Run on a phone (when one is available)
+
+1. On the phone, enable **Developer options → USB debugging**, connect it, and
+   accept the authorisation prompt.
+2. Run `adb install -r app\build\outputs\apk\debug\app-debug.apk`, or press
+   **Run** in Android Studio.
+3. Speech input needs a recognition service with Arabic (on most phones, the
+   Google app). For on-device recognition, download the Arabic offline speech
+   pack in the phone's voice-input settings.
+
+## Architecture
+
+```
+app/src/main/java/org/signbridge/app/
+├── speech/        SpeechRecognitionEngine (interface) ← AndroidSpeechRecognitionEngine
+├── text/          ArabicNormalizer (pure Kotlin)
+├── translation/   PhraseTranslator (interface) ← CatalogPhraseTranslator → PhraseMatcher
+│                  TranslationResult (matched IDs + unsupported text), TranslationOutcome/Verdict
+│                  TranslationService (interface) ← DefaultTranslationService
+├── media/         MediaResolver (interface) ← ContentMediaResolver; MediaPolicy (pure, single gate)
+├── playback/      SignPlayer (interface) ← ExoSignPlayer (Media3)
+├── content/       CatalogManifest/Parser/Validator, CatalogProvider ← RoomCatalogRepository, db/ (Room)
+├── ui/            TranslatorViewModel (StateFlow), TranslatorScreen (Compose), theme/
+├── SignBridgeApp  AppContainer: manual wiring; swap implementations here
+└── MainActivity
+```
+
+Data flow: speech → editable transcript → `PhraseTranslator` (matching only)
+→ `MediaResolver`/`MediaPolicy` (media only) → `TranslationOutcome` → UI →
+`SignPlayer`. Each arrow crosses an interface, so you can replace speech
+recognition (for example with an embedded model) or translation (for example a
+reviewed sentence-level model) without touching the other layers.
+`MediaPolicy` is the only place that decides whether a clip may play.
+
+## Dependency versions
+
+| Component | Version | Why |
+|---|---|---|
+| Android Gradle Plugin | 8.13.2 | Latest 8.x. The newest androidx releases (core 1.19, lifecycle 2.11, Compose UI 1.12) need AGP 9.1+ and compileSdk 37, so this project stays on the mature AGP 8 / SDK 36 line. |
+| Gradle | 8.14.3 | Supported by AGP 8.13. Wrapper checksum verified. |
+| Kotlin / KSP | 2.2.21 / 2.2.21-2.0.5 | Matching pair. All libraries below are built with Kotlin ≤ 2.2. |
+| compileSdk / targetSdk / minSdk | 36 / 36 / 26 | |
+| Compose BOM | 2026.06.01 | Compose UI 1.11.4, Material 3 1.4.0 (newest BOM accepting compileSdk 36) |
+| core-ktx / activity-compose / lifecycle | 1.18.0 / 1.12.4 / 2.10.0 | Newest releases accepting compileSdk 36 |
+| Room | 2.8.5 | via KSP |
+| Media3 | 1.11.1 | |
+| kotlinx-coroutines / serialization | 1.10.2 / 1.9.0 | |
+
+Moving to AGP 9 means raising compileSdk to 37 and switching to AGP's built-in
+Kotlin support. Treat that as a separate upgrade step.
+
+## Verification status (2026-10-06)
+
+The machine used for development had no JDK or Android SDK. Verification used
+a portable Temurin JDK 17.0.20.1, Android SDK (platform 36, build-tools
+35.0.0) and emulator installed in a temporary folder, with
+`-Pandroid.aapt2FromMavenOverride` because of the long temp path (see the
+path-length note above).
+
+**Performed:**
+
+| Check | Result |
+|---|---|
+| `assembleDebug` (clean) | ✅ `app-debug.apk` built. No Kotlin compiler warnings. |
+| `testDebugUnitTest` | ✅ 55 tests, 0 failures: normalizer (6), phrase matcher incl. aliases / unsupported / partial / multi-phrase (11), media policy (4), translation outcome incl. missing & unreviewed media (10), catalog validator + bundled & example catalogs (12), ViewModel session / stale-result / lifecycle (12) |
+| `lintDebug` | ✅ No issues found |
+| Emulator (API 36 Google APIs x86_64, WHPX) | ✅ App launches without crashes; Arabic RTL layout; "sign video not supplied" result for `السلام عليكم`; playback-test clip plays with warning banner, pause/play, replay and 0.5× speed; mic permission requested on first tap; listening state with level meter and cancel; mode note correctly reported the system service (no on-device Arabic on that image); pressing Home stopped the active `VOICE_RECOGNITION` recording (confirmed in `dumpsys audio`) and the app came back idle. **Note:** that run used `-no-audio`, so it checked UI states and microphone release only, not speech. |
+| Emulator with `-allow-host-audio` | ⚠️ Partial. Host microphone input enabled (emulator log: "Allowing host microphone input"), and a session opened an active `VOICE_RECOGNITION` recording through *Speech Services by Google*. The emulator was closed before a result came back, so **Arabic transcription is still unverified**. |
+
+**Not verified here (needs your phone):**
+
+- Real Arabic speech recognition accuracy and the final-transcript path (the emulator has no real microphone audio).
+- On-device recognition with an installed Arabic model (Android 13+).
+- Physical-device performance, TalkBack walkthrough, rotation during listening, and typing Arabic with a real keyboard (adb cannot type Arabic, so the emulator test used the phrase list).
+- Release (`assembleRelease`) build and signing. Not attempted.
+
+## Remaining content dependencies
+
+- Reviewed Saudi Sign Language videos for each phrase, recorded by and
+  approved by fluent Deaf signers.
+- Confirmation by the same reviewers of the phrase list and every alias. The
+  current aliases are placeholders.
+- A decision on who may sign off content (`reviewedBy`) and how review records
+  are kept.
+
+Until then every phrase resolves to "sign video not supplied", by design.

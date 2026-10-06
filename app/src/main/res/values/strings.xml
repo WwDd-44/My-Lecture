@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ar">
+    <string name="app_name">جسر الإشارة</string>
+    <string name="screen_title">جسر الإشارة · نموذج أولي</string>
+
+    <!-- Scope notice -->
+    <string name="notice_title">نموذج أولي قائم على العبارات</string>
+    <string name="notice_body">يطابق التطبيق عبارات عربية محددة مسبقًا مع مقاطع فيديو بلغة الإشارة بعد مراجعتها. هو ليس ترجمة شاملة للكلام إلى لغة الإشارة.</string>
+    <string name="notice_ssl">اللغة المستهدفة: لغة الإشارة السعودية. يجب أن يتحقق أشخاص صمّ يتقنونها من كل مقطع قبل اعتماده.</string>
+    <string name="notice_no_videos">لم تُزوَّد بعد مقاطع إشارة معتمدة، والعبارات الحالية سجلات تجريبية فقط.</string>
+
+    <!-- Microphone -->
+    <string name="mic_cd_start">بدء التسجيل الصوتي</string>
+    <string name="mic_cd_stop">إنهاء التسجيل</string>
+    <string name="mic_cd_unavailable">التعرف على الكلام غير متاح</string>
+    <string name="mic_idle">اضغط على الميكروفون وقل جملة قصيرة</string>
+    <string name="mic_starting">جارٍ تجهيز الميكروفون…</string>
+    <string name="mic_listening">أستمع إليك… تحدّث الآن</string>
+    <string name="mic_listening_speech">جارٍ التقاط الكلام… اضغط للإنهاء</string>
+    <string name="mic_processing">جارٍ معالجة الكلام…</string>
+    <string name="cancel_listening">إلغاء</string>
+    <string name="open_settings">فتح الإعدادات</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="dismiss">إغلاق</string>
+
+    <!-- Recognition mode -->
+    <string name="mode_on_device">يتم التعرف على الكلام على الجهاز.</string>
+    <string name="mode_on_device_unverified">يحاول التطبيق التعرف على الكلام على الجهاز، وقد ينتقل إلى خدمة النظام إن لم تتوفر العربية.</string>
+    <string name="mode_system">تُستخدم خدمة التعرف على الكلام في النظام، وقد ترسل الصوت عبر الإنترنت بحسب إعدادات جهازك.</string>
+    <string name="mode_reason_not_installed">نموذج اللغة العربية على الجهاز غير مثبَّت.</string>
+    <string name="mode_reason_unsupported">التعرف على الجهاز لا يدعم العربية.</string>
+    <string name="mode_reason_failed">تعذّر التعرف على الجهاز بالعربية.</string>
+    <string name="mode_reason_none">لا يتوفر تعرّف على الجهاز.</string>
+
+    <!-- Microphone errors -->
+    <string name="err_permission_denied">لم يُمنح إذن الميكروفون. يمكنك كتابة النص بدلًا من ذلك.</string>
+    <string name="err_permission_permanent">إذن الميكروفون مرفوض. فعّله من إعدادات التطبيق أو اكتب النص يدويًا.</string>
+    <string name="err_no_recognizer">لا توجد خدمة تعرّف على الكلام على هذا الجهاز. اكتب النص بدلًا من ذلك.</string>
+    <string name="err_no_match">لم يُتعرَّف على كلام واضح. حاول مرة أخرى.</string>
+    <string name="err_timeout">لم يُلتقط أي كلام. حاول مرة أخرى.</string>
+    <string name="err_network">تعذّر الاتصال بخدمة التعرف على الكلام. تحقّق من الإنترنت أو اكتب النص.</string>
+    <string name="err_audio">حدث خطأ في تسجيل الصوت.</string>
+    <string name="err_busy">خدمة التعرف مشغولة. انتظر لحظة ثم حاول مجددًا.</string>
+    <string name="err_language">اللغة العربية غير متاحة في خدمة التعرف على هذا الجهاز.</string>
+    <string name="err_server">حدث خطأ في خدمة التعرف على الكلام.</string>
+    <string name="err_unknown">تعذّر التعرف على الكلام. حاول مرة أخرى.</string>
+
+    <!-- Transcript -->
+    <string name="transcript_partial">يُسمع الآن: %1$s</string>
+    <string name="transcript_label">النص (يمكنك تعديله أو الكتابة مباشرة)</string>
+    <string name="transcript_placeholder">مثال: السلام عليكم</string>
+    <string name="clear_text">مسح النص</string>
+    <string name="alternatives_title">صيغ أخرى سمعها المُعرِّف:</string>
+    <string name="translate">ترجم إلى لغة الإشارة</string>
+    <string name="translating">جارٍ البحث…</string>
+
+    <!-- Result -->
+    <string name="result_title">النتيجة</string>
+    <string name="stale_result">تغيّر النص بعد آخر ترجمة. اضغط «ترجم» لتحديث النتيجة.</string>
+    <string name="verdict_complete">تمت الترجمة: عبارة معتمدة مع مقطع إشارة تمت مراجعته.</string>
+    <string name="verdict_no_video">العبارة معروفة، لكن فيديو الإشارة المعتمد غير متوفر بعد. لا توجد ترجمة لعرضها.</string>
+    <string name="verdict_playback_test">هذا مقطع لاختبار تشغيل الفيديو فقط، وليس لغة إشارة.</string>
+    <string name="verdict_multiple">وُجدت عدة عبارات معتمدة. تُعرض كل عبارة منفصلة، وهذا ليس ترجمة للجملة كاملة.</string>
+    <string name="verdict_partial">لا توجد ترجمة كاملة: بعض الكلمات غير مدعومة. تُعرض العبارات المعروفة منفصلة فقط.</string>
+    <string name="verdict_unsupported">هذه العبارة غير مدعومة حاليًا. اطّلع على قائمة العبارات المدعومة أدناه.</string>
+    <string name="verdict_empty">اكتب نصًا أو سجّل كلامًا أولًا.</string>
+    <string name="unsupported_label">غير مدعوم: «%1$s»</string>
+    <string name="item_matched_alias">طابقت الصيغة البديلة «%1$s»</string>
+    <string name="item_id">المعرّف: %1$s</string>
+    <string name="demo_badge">سجل تجريبي</string>
+    <string name="play_item">عرض</string>
+    <string name="now_showing">معروض</string>
+    <string name="media_ready">فيديو إشارة معتمد</string>
+    <string name="media_playback_test">مقطع اختبار تشغيل، وليس لغة إشارة</string>
+    <string name="media_not_supplied">فيديو الإشارة غير مزوَّد بعد</string>
+    <string name="media_missing">ملف الفيديو غير موجود: %1$s</string>
+    <string name="media_not_reviewed">الفيديو لم تتم مراجعته بعد، ولذلك لا يُعرض</string>
+
+    <!-- Video -->
+    <string name="video_title">فيديو الإشارة</string>
+    <string name="playback_test_banner">عرض تجريبي للتشغيل فقط — ليس لغة إشارة</string>
+    <string name="video_placeholder">لا يوجد فيديو إشارة معتمد لعرضه.</string>
+    <string name="video_failed">تعذّر تشغيل الفيديو.</string>
+    <string name="cd_pause">إيقاف مؤقت</string>
+    <string name="cd_play">تشغيل</string>
+    <string name="cd_replay">إعادة التشغيل من البداية</string>
+    <string name="speed_label">السرعة</string>
+    <string name="speed_value">%1$s×</string>
+
+    <!-- Catalog -->
+    <string name="catalog_loading">جارٍ تحميل محتوى العبارات…</string>
+    <string name="catalog_failed">تعذّر تحميل محتوى العبارات:</string>
+    <string name="catalog_device_rejected">رُفض ملف المحتوى في مجلد الجهاز بسبب أخطاء، واستُخدم المحتوى المدمج:</string>
+    <string name="catalog_warnings">تنبيهات المحتوى:</string>
+    <string name="catalog_info">إصدار المحتوى %1$d · المصدر: %2$s · %3$s</string>
+    <string name="source_bundled">مدمج في التطبيق</string>
+    <string name="source_device">مجلد الجهاز</string>
+    <string name="reload_catalog">إعادة تحميل المحتوى</string>
+    <string name="phrases_title">العبارات المدعومة: %1$d</string>
+    <string name="phrases_show">عرض</string>
+    <string name="phrases_hide">إخفاء</string>
+    <string name="phrases_hint">اضغط على عبارة لوضعها في خانة النص.</string>
+    <string name="aliases_label">صيغ بديلة: %1$s</string>
+    <string name="status_approved">فيديو معتمد</string>
+    <string name="status_pending">بانتظار المراجعة</string>
+    <string name="status_demo">سجل تجريبي — لا يوجد فيديو إشارة</string>
+    <string name="status_playback_test">اختبار تشغيل فقط — ليس لغة إشارة</string>
+    <string name="status_rejected">مرفوض</string>
+</resources>
