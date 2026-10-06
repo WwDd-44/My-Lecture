@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ar">
-    <string name="app_name">جسر الإشارة</string>
-    <string name="screen_title">جسر الإشارة · نموذج أولي</string>
+    <string name="app_name">محاضرتي</string>
+    <string name="screen_title">محاضرتي · نموذج أولي</string>
 
     <!-- Scope notice -->
     <string name="notice_title">نموذج أولي قائم على العبارات</string>

@@ -1,4 +1,4 @@
-# جسر الإشارة · SignBridge (prototype)
+# محاضرتي · My-Lecture (prototype)
 
 An Android app that turns short Arabic speech (or typed text) into text and
 shows the matching **reviewed** sign-language video.
