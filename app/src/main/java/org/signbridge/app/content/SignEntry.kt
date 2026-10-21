@@ -20,6 +20,13 @@ enum class ReviewStatus {
     /** Neutral clip used only to verify the video player works. Not sign language. */
     PLAYBACK_TEST,
 
+    /**
+     * Clip from a research dataset (see [SignEntry.source]), shown only as a clearly
+     * labelled educational preview. Dataset provenance is not an independent review,
+     * so this never counts as a completed translation and is never auto-played.
+     */
+    EDUCATIONAL_PREVIEW,
+
     /** Withdrawn after review. Excluded from matching. */
     REJECTED,
 }
@@ -41,6 +48,9 @@ data class SignEntry(
     val reviewedOn: String?,
     val reviewNotes: String?,
     val isDemo: Boolean,
+    /** Third-party provenance, or null for content made for this app. */
+    val source: ManifestSource? = null,
+    val processing: ManifestProcessing? = null,
 )
 
 enum class CatalogSourceKind {

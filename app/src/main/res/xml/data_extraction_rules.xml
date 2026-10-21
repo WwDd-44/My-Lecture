@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The phrase database is a cache rebuilt from the content catalog; nothing needs backing up. -->
+<!-- The database holds the catalog index (rebuilt from catalog.json) and the user's local memos.
+     Memos stay on this device only: no cloud backup, sync or device transfer. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="." />

@@ -50,8 +50,14 @@ class CatalogValidatorTest {
 
     @Test
     fun `phrases differing only in diacritics or hamza are duplicates`() {
-        val errors = errorsOf(approved("a", "أحتاج مساعدة"), approved("b", "احتاج مساعده"))
+        val errors = errorsOf(approved("a", "أحتاج مساعدة"), approved("b", "احتاجُ مساعدة"))
         assertTrue(errors.any { "already used" in it.message })
+    }
+
+    @Test
+    fun `phrases differing in ta marbuta or alef maqsura are different phrases`() {
+        assertTrue(errorsOf(approved("a", "كتابة الدرس"), approved("b", "كتابه الدرس")).isEmpty())
+        assertTrue(errorsOf(approved("a", "على الطاولة"), approved("b", "علي الطاولة")).isEmpty())
     }
 
     @Test
@@ -88,7 +94,7 @@ class CatalogValidatorTest {
 
     @Test
     fun `unsupported schema version is rejected`() {
-        val report = CatalogValidator.validate(manifest(approved("a", "س")).copy(schemaVersion = 2))
+        val report = CatalogValidator.validate(manifest(approved("a", "س")).copy(schemaVersion = 3))
         assertFalse(report.isValid)
     }
 

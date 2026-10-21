@@ -18,6 +18,9 @@ enum class Verdict {
     /** Whole input matched the playback-test record. Video plays but is not sign language. */
     PLAYBACK_TEST_ONLY,
 
+    /** Whole input matched a research-dataset clip. Viewable on request, labelled, never a translation. */
+    EDUCATIONAL_PREVIEW_ONLY,
+
     /** Several approved phrases; shown one by one, not as a sentence translation. */
     MULTIPLE_PHRASES,
 
@@ -48,6 +51,7 @@ data class TranslationOutcome(
         Coverage.SINGLE_PHRASE -> when (items.single().media) {
             is MediaResolution.Ready -> Verdict.COMPLETE
             is MediaResolution.PlaybackTestOnly -> Verdict.PLAYBACK_TEST_ONLY
+            is MediaResolution.EducationalPreview -> Verdict.EDUCATIONAL_PREVIEW_ONLY
             else -> Verdict.PHRASE_WITHOUT_REVIEWED_SIGN
         }
     }

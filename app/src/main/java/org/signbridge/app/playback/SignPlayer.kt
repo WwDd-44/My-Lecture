@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,8 @@ data class PlaybackState(
     val ended: Boolean = false,
     val speed: Float = 1f,
     val failed: Boolean = false,
+    /** Display width / height of the current video, or null until known. */
+    val videoAspect: Float? = null,
 )
 
 /** Replaceable video playback. All methods must be called on the main thread. */
@@ -32,6 +35,9 @@ interface SignPlayer {
     fun play(uri: String)
     fun togglePlayPause()
     fun replay()
+
+    /** Goes back to the first frame without playing, e.g. so an ended clip is visible on a new surface. */
+    fun rewind()
     fun setSpeed(speed: Float)
     fun pause()
     fun stop()
@@ -64,6 +70,15 @@ class ExoSignPlayer(context: Context) : SignPlayer {
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = publish(player)
+
+        override fun onVideoSizeChanged(videoSize: VideoSize) {
+            val aspect = if (videoSize.width > 0 && videoSize.height > 0) {
+                videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+            } else {
+                null
+            }
+            _state.update { it.copy(videoAspect = aspect) }
+        }
 
         override fun onPlayerError(error: PlaybackException) {
             _state.update { it.copy(failed = true, isPlaying = false, isBuffering = false) }
@@ -105,6 +120,12 @@ class ExoSignPlayer(context: Context) : SignPlayer {
         }
         player.seekTo(0)
         player.playWhenReady = true
+    }
+
+    override fun rewind() {
+        val player = exo ?: return
+        player.playWhenReady = false
+        player.seekTo(0)
     }
 
     override fun setSpeed(speed: Float) {

@@ -60,9 +60,10 @@
     <string name="verdict_complete">تمت الترجمة: عبارة معتمدة مع مقطع إشارة تمت مراجعته.</string>
     <string name="verdict_no_video">العبارة معروفة، لكن فيديو الإشارة المعتمد غير متوفر بعد. لا توجد ترجمة لعرضها.</string>
     <string name="verdict_playback_test">هذا مقطع لاختبار تشغيل الفيديو فقط، وليس لغة إشارة.</string>
+    <string name="verdict_educational_preview">هذه العبارة موجودة في مجموعة بيانات بحثية. يمكنك عرض مقطعها كمعاينة تعليمية فقط؛ هذه ليست ترجمة معتمدة.</string>
     <string name="verdict_multiple">وُجدت عدة عبارات معتمدة. تُعرض كل عبارة منفصلة، وهذا ليس ترجمة للجملة كاملة.</string>
     <string name="verdict_partial">لا توجد ترجمة كاملة: بعض الكلمات غير مدعومة. تُعرض العبارات المعروفة منفصلة فقط.</string>
-    <string name="verdict_unsupported">هذه العبارة غير مدعومة حاليًا. اطّلع على قائمة العبارات المدعومة أدناه.</string>
+    <string name="verdict_unsupported">لا توجد عبارة مدعومة تطابق هذا النص.</string>
     <string name="verdict_empty">اكتب نصًا أو سجّل كلامًا أولًا.</string>
     <string name="unsupported_label">غير مدعوم: «%1$s»</string>
     <string name="item_matched_alias">طابقت الصيغة البديلة «%1$s»</string>
@@ -72,6 +73,8 @@
     <string name="now_showing">معروض</string>
     <string name="media_ready">فيديو إشارة معتمد</string>
     <string name="media_playback_test">مقطع اختبار تشغيل، وليس لغة إشارة</string>
+    <string name="media_educational_preview">معاينة تعليمية من مجموعة بيانات بحثية — لم تتم مراجعتها بشكل مستقل</string>
+    <string name="preview_source_short">المصدر: %1$s · العينة %2$s</string>
     <string name="media_not_supplied">فيديو الإشارة غير مزوَّد بعد</string>
     <string name="media_missing">ملف الفيديو غير موجود: %1$s</string>
     <string name="media_not_reviewed">الفيديو لم تتم مراجعته بعد، ولذلك لا يُعرض</string>
@@ -79,6 +82,9 @@
     <!-- Video -->
     <string name="video_title">فيديو الإشارة</string>
     <string name="playback_test_banner">عرض تجريبي للتشغيل فقط — ليس لغة إشارة</string>
+    <string name="preview_banner">معاينة تعليمية — ليست ترجمة معتمدة</string>
+    <string name="preview_disclaimer">المقطع مأخوذ من مجموعة بيانات بحثية للاستخدام التعليمي غير التجاري. لم يراجعه أشخاص صمّ لهذا التطبيق، ولا يجوز اعتباره ترجمة معتمدة.</string>
+    <string name="preview_source_line">المصدر: %1$s · العينة %2$s · النص الأصلي: «%3$s»</string>
     <string name="video_placeholder">لا يوجد فيديو إشارة معتمد لعرضه.</string>
     <string name="video_failed">تعذّر تشغيل الفيديو.</string>
     <string name="cd_pause">إيقاف مؤقت</string>
@@ -95,15 +101,80 @@
     <string name="catalog_info">إصدار المحتوى %1$d · المصدر: %2$s · %3$s</string>
     <string name="source_bundled">مدمج في التطبيق</string>
     <string name="source_device">مجلد الجهاز</string>
+    <string name="catalog_bundled_hint">يُستخدم المحتوى التجريبي المدمج لعدم وجود محتوى محلي على هذا الجهاز. لإضافة مقاطع محليًا يُنشئ كل شخص حزمة المحتوى بنفسه من المصدر الرسمي وفق شروطه، ثم يشغّل scripts/load-local-content.ps1 (انظر README).</string>
     <string name="reload_catalog">إعادة تحميل المحتوى</string>
     <string name="phrases_title">العبارات المدعومة: %1$d</string>
     <string name="phrases_show">عرض</string>
     <string name="phrases_hide">إخفاء</string>
-    <string name="phrases_hint">اضغط على عبارة لوضعها في خانة النص.</string>
+    <string name="phrases_hint">اضغط على عبارة لوضعها في خانة النص. لن تُترجم أو تُعرض تلقائيًا.</string>
     <string name="aliases_label">صيغ بديلة: %1$s</string>
     <string name="status_approved">فيديو معتمد</string>
     <string name="status_pending">بانتظار المراجعة</string>
     <string name="status_demo">سجل تجريبي — لا يوجد فيديو إشارة</string>
     <string name="status_playback_test">اختبار تشغيل فقط — ليس لغة إشارة</string>
+    <string name="status_educational_preview">معاينة تعليمية من مجموعة بيانات — ليست معتمدة</string>
     <string name="status_rejected">مرفوض</string>
+
+    <!-- Transcript actions -->
+    <string name="replaced_notice">استُبدل النص السابق: «%1$s»</string>
+    <string name="undo">تراجع</string>
+    <string name="save_as_memo">حفظ كمذكرة</string>
+
+    <!-- Supported alternatives -->
+    <string name="suggestions_title">بدائل مدعومة يمكنك اختيارها، وليست مطابقة ولا بالضرورة بالمعنى نفسه:</string>
+    <string name="suggestion_spelling">تختلف عن نصك في كتابة ة/ه أو ى/ي فقط. لا تُعدّ مطابقة لأن هذه الحروف قد تميّز كلمات مختلفة؛ اخترها إن كانت ما تقصده.</string>
+    <string name="suggestion_shared">تشترك مع نصك في بعض الكلمات.</string>
+    <string name="suggestions_none">لا توجد عبارة مدعومة قريبة من نصك. ابحث في العبارات المدعومة أدناه.</string>
+    <string name="suggestion_use">استخدام</string>
+    <string name="suggestion_use_cd">ضع «%1$s» في خانة النص</string>
+    <string name="phrases_search">ابحث في العبارات المدعومة</string>
+    <string name="phrases_no_results">لا توجد عبارة مدعومة تحتوي على هذا النص.</string>
+
+    <!-- Larger view and clip details -->
+    <string name="cd_fullscreen">عرض الفيديو بحجم أكبر</string>
+    <string name="cd_close_fullscreen">إغلاق العرض الأكبر</string>
+    <string name="video_in_fullscreen">الفيديو معروض الآن بحجم أكبر.</string>
+    <string name="preview_frame_rate">أُعيد بناء هذا المقطع من صور إطارات وفّرتها مجموعة البيانات، بمعدل مفترض قدره %1$s إطارًا في الثانية لأن المصدر لا يذكر المعدل الأصلي. لذلك لم يُتحقَّق من سرعة الإشارة الأصلية، والسرعة ×1 هنا تعني هذا المعدل المفترض. عُرضت الإطارات كاملة دون قص أو تمديد.</string>
+
+    <!-- Memos -->
+    <string name="memos_title">مذكراتي</string>
+    <string name="memos_notice">المذكرات نصوص محفوظة على هذا الجهاز فقط (دون حساب أو مزامنة أو تسجيل صوتي). حفظ نص لا يعني وجود ترجمة له بلغة الإشارة.</string>
+    <string name="memos_empty">لا توجد مذكرات بعد.</string>
+    <string name="memo_new">مذكرة جديدة</string>
+    <string name="memo_edit">تعديل المذكرة</string>
+    <string name="memo_title_label">العنوان (اختياري)</string>
+    <string name="memo_body_label">النص</string>
+    <string name="memo_save">حفظ</string>
+    <string name="memo_saved">حُفظت المذكرة على الجهاز.</string>
+    <string name="memo_unsaved">تغييرات غير محفوظة</string>
+    <string name="memo_send_hint">يضع النص في خانة الترجمة لتعديله. لا يترجمه ولا يشغّل أي فيديو.</string>
+    <string name="memo_delete">حذف</string>
+    <string name="memo_delete_cd">حذف المذكرة «%1$s»</string>
+    <string name="memo_delete_title">حذف المذكرة؟</string>
+    <string name="memo_delete_body">ستُحذف المذكرة «%1$s» نهائيًا من هذا الجهاز.</string>
+    <string name="memo_discard_title">تجاهل التغييرات؟</string>
+    <string name="memo_discard_body">لم تُحفظ التغييرات على هذه المذكرة.</string>
+    <string name="memo_discard">تجاهل</string>
+    <string name="memo_keep_editing">متابعة التعديل</string>
+    <string name="memo_created">أُنشئت: %1$s</string>
+    <string name="memo_updated">آخر تعديل: %1$s</string>
+
+    <!-- UI polish -->
+    <string name="nav_translate">الترجمة</string>
+    <string name="nav_memos">مذكراتي</string>
+    <string name="notice_short">يطابق عبارات عربية محددة مع مقاطع إشارة، وليس ترجمة شاملة.</string>
+    <string name="show_more">المزيد</string>
+    <string name="show_less">أقل</string>
+    <string name="state_expanded">مفتوح</string>
+    <string name="state_collapsed">مطوي</string>
+    <string name="transcript_title">النص</string>
+    <string name="preview_disclaimer_short">من مجموعة بيانات بحثية، ولم يراجعه أشخاص صمّ لهذا التطبيق.</string>
+    <string name="preview_details">المصدر والتفاصيل</string>
+    <string name="cd_speed">سرعة التشغيل %1$s ضعف</string>
+    <string name="play_item_cd">عرض مقطع «%1$s»</string>
+    <string name="clear_search">مسح البحث</string>
+    <string name="memos_empty_hint">احفظ نصًا من شاشة الترجمة، أو أنشئ مذكرة جديدة هنا. تبقى المذكرات على هذا الجهاز فقط.</string>
+    <string name="memo_use">استخدام في الترجمة</string>
+    <string name="memo_open_cd">فتح المذكرة «%1$s» للتعديل</string>
+    <string name="back_to_memos">رجوع إلى المذكرات</string>
 </resources>

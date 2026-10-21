@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.signbridge.app.entry
 import org.signbridge.app.sampleEntries
 
 class PhraseMatcherTest {
@@ -25,7 +26,34 @@ class PhraseMatcherTest {
         assertEquals(Coverage.SINGLE_PHRASE, result.coverage)
         assertEquals(listOf("greeting.salam"), result.matchedContentIds)
 
-        assertEquals(listOf("request.need_help"), matcher.match("احتاج مساعده").matchedContentIds)
+        assertEquals(listOf("request.need_help"), matcher.match("احتاج مساعدة").matchedContentIds)
+    }
+
+    @Test
+    fun `ta marbuta and ha are not interchangeable`() {
+        // "مساعده" is a different spelling; it is no longer silently treated as "مساعدة".
+        assertEquals(Coverage.NONE, matcher.match("احتاج مساعده").coverage)
+
+        // Regression: global ة/ه substitution would merge these different words.
+        val m = PhraseMatcher(
+            listOf(
+                entry("x.writing", "كتابة الرسالة"), // writing the letter
+                entry("x.aunt", "عمة احمد"), // Ahmad's aunt (father's sister)
+                entry("x.mercy", "رحمة"), // mercy
+            ),
+        )
+        assertEquals(Coverage.NONE, m.match("كتابه الرسالة").coverage) // "his book, the letter"
+        assertEquals(Coverage.NONE, m.match("عمه احمد").coverage) // "his uncle, Ahmad"
+        assertEquals(Coverage.NONE, m.match("رحمه").coverage) // "he had mercy on him"
+        assertEquals(listOf("x.writing"), m.match("كتابة الرسالة").matchedContentIds)
+    }
+
+    @Test
+    fun `alef maqsura and ya are not interchangeable`() {
+        val m = PhraseMatcher(listOf(entry("x.on", "على الطاولة"), entry("x.ali", "علي هنا")))
+        assertEquals(Coverage.NONE, m.match("علي الطاولة").coverage)
+        assertEquals(Coverage.NONE, m.match("على هنا").coverage)
+        assertEquals(listOf("x.on"), m.match("على الطاولة").matchedContentIds)
     }
 
     @Test

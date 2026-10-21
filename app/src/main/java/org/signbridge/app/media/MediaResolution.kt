@@ -1,5 +1,7 @@
 package org.signbridge.app.media
 
+import org.signbridge.app.content.ManifestProcessing
+import org.signbridge.app.content.ManifestSource
 import org.signbridge.app.content.ReviewStatus
 import org.signbridge.app.content.SignEntry
 
@@ -10,6 +12,16 @@ sealed interface MediaResolution {
 
     /** Neutral playback-test clip. Playable, but must be labelled "not sign language". */
     data class PlaybackTestOnly(val uri: String) : MediaResolution
+
+    /**
+     * Research-dataset clip. Playable only on explicit request, always shown with its
+     * source and a "not independently reviewed" disclaimer. Never a translation.
+     */
+    data class EducationalPreview(
+        val uri: String,
+        val source: ManifestSource,
+        val processing: ManifestProcessing? = null,
+    ) : MediaResolution
 
     /** The catalog has no video for this entry ("sign video not supplied"). */
     data object NotSupplied : MediaResolution
@@ -24,6 +36,7 @@ sealed interface MediaResolution {
         get() = when (this) {
             is Ready -> uri
             is PlaybackTestOnly -> uri
+            is EducationalPreview -> uri
             else -> null
         }
 }
@@ -50,6 +63,9 @@ object MediaPolicy {
             ReviewStatus.APPROVED ->
                 if (entry.isDemo) MediaResolution.NotReviewed(entry.reviewStatus) else MediaResolution.Ready(uriFor(path))
             ReviewStatus.PLAYBACK_TEST -> MediaResolution.PlaybackTestOnly(uriFor(path))
+            ReviewStatus.EDUCATIONAL_PREVIEW ->
+                entry.source?.let { MediaResolution.EducationalPreview(uriFor(path), it, entry.processing) }
+                    ?: MediaResolution.NotReviewed(entry.reviewStatus)
             ReviewStatus.PENDING_REVIEW,
             ReviewStatus.DEMO_PLACEHOLDER,
             ReviewStatus.REJECTED,

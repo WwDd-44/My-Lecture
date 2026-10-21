@@ -23,7 +23,7 @@ changing Kotlin code.
 
 | Field | Required | Notes |
 |---|---|---|
-| `schemaVersion` | yes | Must be `1`. |
+| `schemaVersion` | yes | `1`, or `2` to use `source`, `processing` or `EDUCATIONAL_PREVIEW`. Schema-1 catalogs stay valid. |
 | `catalogVersion` | yes | Integer ≥ 1. Increase it on every content release. |
 | `signLanguage` | yes | `sdl`. Can be overridden per entry. |
 | `signLanguageName` | no | Shown in the app. |
@@ -38,6 +38,8 @@ changing Kotlin code.
 | `entries[].reviewedOn` | for `APPROVED` | `YYYY-MM-DD`. |
 | `entries[].reviewNotes` | no | Signer, session, reviewer comments. |
 | `entries[].demo` | no | `true` only for demo and playback-test records. |
+| `entries[].source` | schema 2; required for `EDUCATIONAL_PREVIEW` | Provenance of third-party content: `dataset`, `downloadId`, `sampleId`, `annotationFile`, `originalText`, `originalGloss`, `citation`, `doi`, `termsUrl`, `accessedOn` (`YYYY-MM-DD`). Copied verbatim from the source. |
+| `entries[].processing` | schema 2, optional | `sourceFile`, `sourceSha256`, `outputSha256`, `command`, `notes`, `assumedFrameRate`: what was done to the original media. Set `assumedFrameRate` (frames per second, > 0 and ≤ 120) when the clip was encoded from still frames whose real rate is unknown; the app then tells viewers the speed is not verified. |
 
 Unknown fields are rejected, so typos such as `"alias"` instead of `"aliases"`
 fail loudly instead of being ignored.
@@ -50,6 +52,7 @@ fail loudly instead of being ignored.
 | `PENDING_REVIEW` | yes | **never** | "The video has not been reviewed yet" |
 | `DEMO_PLACEHOLDER` | yes | no | "Sign video not supplied yet" |
 | `PLAYBACK_TEST` | yes | yes | "Playback test only, not sign language" (red banner) |
+| `EDUCATIONAL_PREVIEW` | yes | **only when the user taps عرض**, never auto-played | "Educational preview, not an approved translation", with source and citation shown. Never a completed translation. |
 | `REJECTED` | **no** | no | Treated as unsupported text |
 
 If a file named in `mediaPath` is missing, the app shows "video file not
@@ -63,12 +66,44 @@ found" and does not count the result as a translation.
 - an unsafe `mediaPath`
 - the same phrase or alias (after Arabic normalization) used by two entries
 
+- `EDUCATIONAL_PREVIEW` without `source` or `mediaPath`, with aliases, with
+  `reviewedBy`/`reviewedOn`, marked `demo`, or whose `phraseAr` differs from
+  `source.originalText` (after normalization)
+- `source`, `processing` or `EDUCATIONAL_PREVIEW` in a schema-1 catalog
+
 Duplicate aliases inside one entry only produce a warning.
 
-Matching normalization (used for both validation and matching) removes
-tashkeel and tatweel, unifies `أ إ آ ٱ → ا`, `ى → ي` and `ة → ه`, and ignores
-punctuation. Write phrases normally; you don't need to add spelling variants
-that differ only in these respects.
+Provenance is not review. A dataset clip only becomes `APPROVED` after fluent
+Deaf signers review it for this app (then `reviewedBy`/`reviewedOn` are
+filled in, and `source` can stay). For the Isharah workflow see
+[ISHARAH_INTEGRATION.md](ISHARAH_INTEGRATION.md).
+
+Matching normalization (used for both validation and matching) is deliberately
+small. It only:
+
+- removes tashkeel and tatweel, and ignores punctuation;
+- unifies the hamza/madda alef forms `أ` (U+0623), `إ` (U+0625), `آ` (U+0622)
+  and `ٱ` (U+0671) to `ا` (U+0627), in any position in a word.
+
+**Known ambiguity of the alef rule:** words that differ only in that letter
+become equal, for example the particles `إن`/`أن`, `أكل` (ate) / `آكل` (I eat)
+and `إمام` (imam) / `أمام` (in front of). It is kept because keyboards,
+recognizers and datasets often drop the hamza (`انا`/`أنا`, `اين`/`أين`), and
+catalog entries are whole sentences, so one merged word can't by itself match
+a different sentence. `ArabicNormalizerTest` pins down this behaviour.
+
+It does **not** treat `ة`/`ه` or `ى`/`ي` as equal, because those merge
+different words (`كتابة` writing / `كتابه` his book, `عمة` aunt / `عمه` his
+uncle, `على` on / `علي` Ali). There is no stemming, synonym or fuzzy matching,
+and the stored phrase text is never changed.
+
+When input differs from a supported sentence *only* in `ة/ه` or `ى/ي` (for
+example `في المدرسة` typed for a catalog sentence written `في المدرسه`), the app
+does **not** call it a match. It shows the result as unsupported and offers that
+sentence as a **spelling-variant suggestion** the user must choose explicitly.
+Choosing it puts the catalog's own text in the field; nothing plays until the
+user asks. Don't add such spellings as aliases to `EDUCATIONAL_PREVIEW` entries:
+aliases must be reviewed, and previews may not have any.
 
 ## Video recommendations
 

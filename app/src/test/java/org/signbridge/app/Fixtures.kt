@@ -1,5 +1,6 @@
 package org.signbridge.app
 
+import org.signbridge.app.content.ManifestSource
 import org.signbridge.app.content.ReviewStatus
 import org.signbridge.app.content.SignEntry
 
@@ -10,6 +11,7 @@ fun entry(
     status: ReviewStatus = ReviewStatus.APPROVED,
     mediaPath: String? = "videos/$id.mp4",
     isDemo: Boolean = false,
+    source: ManifestSource? = null,
 ) = SignEntry(
     id = id,
     phraseAr = phrase,
@@ -22,6 +24,21 @@ fun entry(
     reviewedOn = if (status == ReviewStatus.APPROVED) "2026-10-01" else null,
     reviewNotes = null,
     isDemo = isDemo,
+    source = source,
+)
+
+/** Synthetic provenance record. Not taken from any real dataset. */
+fun syntheticSource(text: String = "جملة تجريبية للاختبار") = ManifestSource(
+    dataset = "Synthetic-Fixture",
+    downloadId = "fixture.zip",
+    sampleId = "99_9999",
+    annotationFile = "fixture.txt",
+    originalText = text,
+    originalGloss = "تجربه",
+    citation = "Synthetic test fixture",
+    doi = null,
+    termsUrl = "https://example.invalid/terms",
+    accessedOn = "2026-10-21",
 )
 
 val sampleEntries = listOf(

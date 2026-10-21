@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import org.signbridge.app.content.db.CatalogDao
 import org.signbridge.app.content.db.CatalogMetaEntity
 import org.signbridge.app.content.db.SignAliasEntity
@@ -197,7 +198,11 @@ private fun SignEntry.toEntity() = SignEntryEntity(
     reviewedOn = reviewedOn,
     reviewNotes = reviewNotes,
     isDemo = isDemo,
+    sourceJson = source?.let { provenanceJson.encodeToString(ManifestSource.serializer(), it) },
+    processingJson = processing?.let { provenanceJson.encodeToString(ManifestProcessing.serializer(), it) },
 )
+
+private val provenanceJson = Json { ignoreUnknownKeys = false }
 
 private fun SignEntryEntity.toDomain(aliases: List<String>) = SignEntry(
     id = id,
@@ -212,4 +217,6 @@ private fun SignEntryEntity.toDomain(aliases: List<String>) = SignEntry(
     reviewedOn = reviewedOn,
     reviewNotes = reviewNotes,
     isDemo = isDemo,
+    source = sourceJson?.let { provenanceJson.decodeFromString(ManifestSource.serializer(), it) },
+    processing = processingJson?.let { provenanceJson.decodeFromString(ManifestProcessing.serializer(), it) },
 )

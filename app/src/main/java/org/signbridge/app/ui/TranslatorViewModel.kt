@@ -18,6 +18,8 @@ import org.signbridge.app.speech.SpeechError
 import org.signbridge.app.speech.SpeechEvent
 import org.signbridge.app.speech.SpeechRecognitionEngine
 import org.signbridge.app.translation.TranslationOutcome
+import org.signbridge.app.translation.Suggestion
+import org.signbridge.app.translation.SupportedSentences
 import org.signbridge.app.translation.TranslationService
 import org.signbridge.app.translation.Verdict
 
@@ -60,6 +62,14 @@ data class TranslatorUiState(
     /** Index into [TranslationOutcome.items] currently loaded in the player. */
     val playingItem: Int? = null,
     val catalog: CatalogState = CatalogState.Loading,
+    /**
+     * Supported sentences offered for an unsupported or partly supported input: spelling
+     * variants (ة/ه, ى/ي) and sentences sharing words. Alternatives to choose from,
+     * never counted as a match or claimed to mean the same thing.
+     */
+    val suggestions: List<Suggestion> = emptyList(),
+    /** Text that was in the field before a recognition result, suggestion or memo replaced it (for undo). */
+    val replacedText: String? = null,
 ) {
     val canTranslate: Boolean
         get() = transcript.isNotBlank() && !mic.isActive && !isTranslating && catalog is CatalogState.Ready
@@ -164,8 +174,10 @@ class TranslatorViewModel(
                     transcript = best,
                     alternatives = event.alternatives.distinct().take(MAX_ALTERNATIVES),
                     outcomeIsStale = it.outcome != null && best.trim() != it.outcome.result.input,
+                    replacedText = it.transcript.takeIf { old -> old.isNotBlank() && old != best },
                 )
             }
+            // The transcript is left exactly as it was, so typed text stays usable.
             is SpeechEvent.Failed -> _state.update {
                 it.copy(mic = MicState.Error(event.error.toProblem()), partialTranscript = "")
             }
@@ -182,6 +194,37 @@ class TranslatorViewModel(
             it.copy(
                 transcript = text,
                 outcomeIsStale = it.outcome != null && text.trim() != it.outcome.result.input,
+                // Once the user edits, undoing would discard their edit.
+                replacedText = null,
+            )
+        }
+    }
+
+    /**
+     * Puts a chosen supported sentence, recognizer alternative or memo body into the
+     * editable field. It never translates or plays anything; the replaced text can be
+     * restored with [undoReplace].
+     */
+    fun useText(text: String) {
+        val current = _state.value
+        if (current.mic.isActive || text == current.transcript) return
+        _state.update {
+            it.copy(
+                transcript = text,
+                outcomeIsStale = it.outcome != null && text.trim() != it.outcome.result.input,
+                replacedText = it.transcript.takeIf { old -> old.isNotBlank() },
+            )
+        }
+    }
+
+    fun undoReplace() {
+        val previous = _state.value.replacedText ?: return
+        if (_state.value.mic.isActive) return
+        _state.update {
+            it.copy(
+                transcript = previous,
+                outcomeIsStale = it.outcome != null && previous.trim() != it.outcome.result.input,
+                replacedText = null,
             )
         }
     }
@@ -207,10 +250,22 @@ class TranslatorViewModel(
             }
             // Ignore the result if the user changed the text while it was computed.
             if (_state.value.transcript.trim() != text) return@launch
-            _state.update { it.copy(outcome = outcome, outcomeIsStale = false, playingItem = null) }
+            val suggestions = if (outcome.verdict == Verdict.UNSUPPORTED || outcome.verdict == Verdict.PARTIAL) {
+                SupportedSentences.suggest(
+                    entries = catalog.currentSnapshot()?.entries.orEmpty(),
+                    input = text,
+                    exclude = outcome.items.map { it.contentId }.toSet(),
+                )
+            } else {
+                emptyList()
+            }
+            _state.update {
+                it.copy(outcome = outcome, outcomeIsStale = false, playingItem = null, suggestions = suggestions)
+            }
 
             // Auto-play only when the whole input maps to one playable item. Partial and
-            // multi-phrase results are never played as if they were a sentence translation.
+            // multi-phrase results are never played as if they were a sentence translation,
+            // and EDUCATIONAL_PREVIEW clips always need an explicit tap on "عرض".
             if (outcome.verdict == Verdict.COMPLETE || outcome.verdict == Verdict.PLAYBACK_TEST_ONLY) {
                 playItem(0)
             }
@@ -234,6 +289,12 @@ class TranslatorViewModel(
     // endregion
 
     // region Lifecycle
+
+    /** Another screen (memos) is shown: stop listening and pause the video. */
+    fun onLeaveScreen() {
+        cancelListening()
+        player.pause()
+    }
 
     /** Activity stopped: release the microphone and the video decoder. */
     fun onAppBackgrounded() {

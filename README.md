@@ -16,29 +16,95 @@ shows the matching **reviewed** sign-language video.
 > labelled in the app as *not sign language*. All content must be validated by
 > fluent Deaf signers before release.
 
+## Quick start (Windows)
+
+You need Windows 10/11 with virtualization enabled, Git, and about 15 GB of free
+disk space. Android Studio is optional. Get the code, then run the scripts in
+**PowerShell** from the repository folder:
+
+```powershell
+git clone https://github.com/WwDd-44/My-Lecture.git
+cd My-Lecture
+```
+
+| When | Command |
+|---|---|
+| **First time** (finds or installs the JDK, SDK, emulator and a phone AVD) | `powershell -ExecutionPolicy Bypass -File scripts\setup-android.ps1` |
+| **Then, and after every `git pull`** (builds, installs, opens the app in the emulator window) | `powershell -ExecutionPolicy Bypass -File scripts\run-android.ps1` |
+| **Optional:** real Isharah preview clips you generated locally | `powershell -ExecutionPolicy Bypass -File scripts\load-local-content.ps1 -ContentPath "<your content folder>"` |
+
+What the scripts do and don't do:
+
+- **Setup** reads the required SDK, Gradle and JDK versions from the repository
+  and reuses what is already installed. Android Studio's own JDK is skipped
+  when it is too new for this Gradle. Missing tools are downloaded only after
+  you confirm, and only from official sources (Adoptium for the JDK, Google for
+  the SDK). Android SDK licences are shown for **you** to accept.
+  Administrator-only steps, such as turning on virtualization or Windows
+  Hypervisor Platform, and reboots are explained, not performed. An AVD is
+  created only if no suitable one exists. Add `-CheckOnly` to only report.
+- **Run** reuses a running emulator or starts the project AVD in a normal,
+  visible window, with host microphone input allowed. The window stays open
+  after the script ends. It waits for boot (up to 300 s), builds with the
+  checked-in Gradle wrapper, installs with `adb install -r` so memos and
+  content are kept, and starts the app. With several devices connected, pick
+  one with `-Serial emulator-5556` or `-Avd <name>`. Overrides: `-SdkPath`,
+  `-JdkPath`.
+- **Load content** checks the pack first (JSON, schema, IDs, safe paths, every
+  video present, checksums). It copies only `catalog.json` and the referenced
+  videos, deletes nothing on the device, and restarts the app so it imports the
+  pack. Without a pack the app runs with its bundled demo placeholders and
+  explains how to add content. The Isharah clips are **not** in this
+  repository and are never shared by it: each person downloads the dataset from
+  the official page under its terms and generates the pack locally (see
+  [docs/ISHARAH_INTEGRATION.md](docs/ISHARAH_INTEGRATION.md)).
+
+Machine-specific state stays out of Git: `.local\android.json` (chosen SDK, JDK
+and AVD), `.local\logs\` (Gradle, emulator, install and logcat logs) and
+`local.properties`. SDKs, JDKs and AVDs stay in their usual per-user folders.
+They are never wiped, and the app is never uninstalled.
+
+### Quick-start troubleshooting
+
+| Problem | What to do |
+|---|---|
+| "running scripts is disabled on this system" | Use the exact `powershell -ExecutionPolicy Bypass -File ...` commands above. They change nothing permanently. |
+| No emulator window appears | The emulator only shows on the desktop of the computer it runs on. Over SSH, Remote PowerShell, a container or a service, the script stops and prints the command to run locally. Otherwise see `.local\logs\emulator-*.log`. If an Android Studio window already runs the same AVD, close that one first. |
+| "Hardware acceleration is not available" / emulator never boots | Turn on virtualization (VT-x/AMD-V/SVM) in the BIOS/UEFI, then enable **Windows Hypervisor Platform** (*Turn Windows features on or off*, administrator), reboot, and rerun setup. |
+| "No compatible JDK" or Gradle fails naming a Java version | This project's Gradle needs JDK 17–24. Android Studio 2026.2 ships JDK 25. Let setup install Temurin 17, or pass `-JdkPath <folder>`. |
+| SDK not found / wrong SDK | Pass `-SdkPath <folder>` to setup once; it is remembered in `.local\android.json`. A Visual Studio SDK in `C:\Program Files (x86)\Android` lacks platform 36. |
+| "signed with a different key" on install | The emulator has a copy built on another computer. Updating needs an uninstall, which **deletes memos and app data**, so the script stops and prints the command for you to decide. |
+| Speech does nothing / "لا توجد خدمة تعرّف على الكلام" | Speech needs host microphone input (run the emulator through `run-android.ps1`, or turn on *Extended controls → Microphone → Virtual microphone uses host audio input*), a Google APIs/Play image and, usually, internet. Booting the emulator does **not** prove transcription works. Typed input always works. |
+| Emulator stays "offline" or the window never shows Android | Its quick-boot snapshot may be damaged (e.g. the PC slept or the window was killed). Close the emulator window (or end `qemu-system-x86_64` in Task Manager) and cold-boot it once: `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd MyLecture_API36 -allow-host-audio -no-snapshot-load`. App data is kept. Then rerun `run-android.ps1`. |
+| Paths with spaces or Arabic characters | Supported by the scripts (tested). If an Android tool itself fails on such a path, the setup script warns; move the SDK or set `ANDROID_AVD_HOME` to a plain path such as `C:\Android\avd`. |
+
 ## Features
 
 | Area | What it does |
 |---|---|
 | Speech input | Large microphone button with idle / preparing / listening (level meter) / processing / error states. Microphone permission is requested only on first tap. One short utterance per tap (auto-stops after 15 s); tap again to finish early, or tap "إلغاء" to cancel. |
 | Recognition mode | Uses Android `SpeechRecognizer` with `ar-SA`. On Android 13+ it uses the **on-device** recognizer when an Arabic model is installed. On Android 12 it tries on-device and falls back if Arabic is rejected. Otherwise it uses the **system recognition service** and tells the user it may send audio over the network. |
-| Transcript | The final transcript goes into an editable field, with alternative hypotheses offered as chips. Nothing is translated until the user taps **ترجم**. |
+| Transcript | The final transcript goes into an editable field, with alternative hypotheses offered as chips. Nothing is translated until the user taps **ترجم**. A speech error leaves the typed text untouched. When a recognition result, a chosen sentence or a memo replaces existing text, the old text is shown with **تراجع** (undo). |
 | Text input | Typing works without microphone permission or any recognition service. |
-| Matching | Whole-phrase, longest-first matching of approved phrases and aliases after conservative Arabic normalization. The result lists the matched content IDs and the unsupported text, in order. No words are dropped. |
-| Result states | Complete translation · phrase known but no reviewed video · playback test only · several separate phrases (not a sentence) · partial (unsupported words) · unsupported. |
-| Video | Media3 ExoPlayer: play/pause, replay, speed 0.5× / 0.75× / 1×. Auto-plays only for a complete single-phrase result. |
+| Matching | Whole-phrase, longest-first matching of approved phrases and aliases after conservative Arabic normalization (diacritics, punctuation and hamza alef forms only; `ة/ه` and `ى/ي` stay distinct, see [CONTENT_GUIDE.md](docs/CONTENT_GUIDE.md)). The result lists the matched content IDs and the unsupported text, in order. No words are dropped. |
+| Result states | Complete translation · phrase known but no reviewed video · playback test only · educational preview · several separate phrases (not a sentence) · partial (unsupported words) · unsupported. |
+| Unsupported sentences | Says clearly that no supported sentence matches, offers supported sentences that differ only in `ة/ه` or `ى/ي` spelling or share whole words with the input (labelled as alternatives, *not* a match or the same meaning) and opens a searchable list of all supported sentences. Choosing one only fills the text field (with undo); it never translates or plays by itself. Local rules only: no LLM, embeddings or remote service. |
+| Video | Media3 ExoPlayer: play/pause, replay, speed 0.5× / 0.75× / 1×, and a larger view. The video keeps its own aspect ratio and the whole frame is shown, never cropped or stretched. Auto-plays only for a complete single-phrase result. |
+| Memos | Local Arabic text notes (title, body, created and updated times): create from typed or recognized text, list, reopen, edit, delete with confirmation, and send a memo's text to the translation field. Saving text is not a translation. Stored in Room on the device only: no accounts, sync, cloud backup or audio. Kept across restarts, app updates and content reloads. |
 | Lifecycle | Duplicate recognition sessions are blocked. Late results from cancelled sessions and translations for text that has since changed are discarded. When the app goes to the background the microphone is released and the player is released, then restored paused at the same position. |
+| Research-dataset previews | Optional, for the course project: complete-sentence Saudi Sign Language clips from the Isharah dataset, imported with `tools/isharah_import.py` into the device folder only, never into Git or the APK. They show as `EDUCATIONAL_PREVIEW`: played only on tap, always with the disclaimer, source and citation, and never counted as a translation. See [docs/ISHARAH_INTEGRATION.md](docs/ISHARAH_INTEGRATION.md), including the dataset's educational-use and no-redistribution terms. |
 | Content | `catalog.json` is validated and imported into Room. A catalog can be bundled in the APK or pushed to the device folder without a rebuild. See [docs/CONTENT_GUIDE.md](docs/CONTENT_GUIDE.md). |
-| UI | Arabic labels, forced RTL layout, Material 3 (dynamic colour on Android 12+), dark mode, TalkBack live regions for status changes. |
+| UI | Arabic, forced RTL, Material 3 with a fixed deep-teal / warm-white / mint palette (light and dark; main text and button pairs meet WCAG AA contrast). Two destinations in a bottom bar: **الترجمة** and **مذكراتي**. Rounded cards, large microphone control, touch targets of at least 48dp, content descriptions on icon buttons and TalkBack live regions for status changes. The result and the playing video scroll into view automatically, and on small screens the video height is capped so the label, the whole video and its controls fit on screen together. |
 
 No backend, accounts, paid APIs or avatar. The app doesn't request the
 `INTERNET` permission. Only the system speech service (outside the app) may use
 the network.
 
-## From clone to running in the emulator (Windows, no phone needed)
+## Manual setup (alternative to the scripts)
 
-These steps assume a Windows 10/11 laptop with no Android tooling. Run the
-commands in **PowerShell**. Each step says how to check that it worked.
+The [Quick start](#quick-start-windows) scripts do all of this for you. These
+manual steps are for Android Studio users, or for when a script can't run.
+Run the commands in **PowerShell**; each step says how to check that it worked.
 
 ### What you need
 
@@ -46,7 +112,7 @@ commands in **PowerShell**. Each step says how to check that it worked.
 |---|---|---|
 | Git | any recent | `winget install Git.Git` |
 | Android Studio | current stable | Includes a JDK (JBR), SDK Manager, emulator and AVD Manager. `winget install Google.AndroidStudio` |
-| JDK | 17 or newer | Android Studio's bundled JBR is enough |
+| JDK | **17 or 21** | Gradle 8.14.3 cannot run on Java 25. Android Studio 2026.2 bundles JDK 25, so point Gradle at a JDK 17/21 (step 4). Portable option: unzip Temurin 17 into `%USERPROFILE%\.jdks` |
 | Android SDK Platform | 36 | installed in step 3 |
 | Android SDK Build-Tools | 35.0.0 | AGP 8.13's default |
 | Android SDK Platform-Tools, Emulator | latest | for `adb` and the emulator |
@@ -71,9 +137,9 @@ Check: `git --version` prints a version.
 ### 2. Clone the repository
 
 > **Maintainer note:** the remote `https://github.com/WwDd-44/My-Lecture.git`
-> exists, but no commit had been pushed when this guide was written. Commit and
-> push first (`git add -A`, `git commit`, `git push -u origin main`), or cloning
-> gives you an empty folder.
+> exists and has the earlier commits, so cloning works. Teammates only receive
+> changes that are committed and pushed. Until the latest work is pushed, a fresh
+> clone won't contain it (for example `scripts\`, memos and the Isharah previews).
 
 ```powershell
 cd $HOME\source          # any short folder; avoid very deep paths (see step 5)
@@ -101,15 +167,19 @@ Check: `%LOCALAPPDATA%\Android\Sdk\platforms\android-36` and
 **File → Open →** the `My-Lecture` folder. Android Studio creates
 `local.properties` (with `sdk.dir`) and runs a Gradle sync. The first sync
 downloads Gradle and the dependencies, which takes a few minutes.
+If the sync fails with only a Java version number such as `25.0.3`, open
+**Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK**
+and choose a JDK 17 or 21. Android Studio can download one from that list.
+
 Check: the sync finishes without red errors in the *Build* tab.
 
 ### 5. Build, test and lint (optional for the command line)
 
-To use the command line, point it at Android Studio's JDK and SDK in the same
-PowerShell window:
+To use the command line, point it at a JDK 17/21 and the SDK in the same
+PowerShell window (adjust the JDK folder to the one you have):
 
 ```powershell
-$env:JAVA_HOME    = "C:\Program Files\Android\Android Studio\jbr"
+$env:JAVA_HOME    = "$env:USERPROFILE\.jdks\jdk-17.0.20.1+1"   # not Android Studio's JDK 25
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 $env:Path         = "$env:ANDROID_HOME\platform-tools;$env:ANDROID_HOME\emulator;$env:Path"
 
@@ -188,7 +258,9 @@ adb shell am start -n org.signbridge.app/.MainActivity
 Your laptop keyboard can't type Arabic into the emulator. Use one of these:
 
 - **Easiest:** at the bottom of the app, tap **العبارات المدعومة** (supported
-  phrases), then tap a phrase. It is copied into the text field.
+  phrases), search if you like, then tap a phrase. It is copied into the text field.
+- **Paste from Windows:** copy Arabic text on the laptop, then in the emulator
+  long-press the text field → **Paste**. The emulator shares the clipboard.
 - **Arabic on-screen keyboard:** tap the text field, then open the keyboard's
   ⚙ settings (Gboard) → **Languages → Add keyboard → العربية**. Switch
   keyboards with the 🌐 key.
@@ -214,7 +286,8 @@ test.
 | `مع السلامة` | – | `farewell.goodbye` |
 | `اختبار تشغيل الفيديو` | – | `demo.playback_test`: plays the test-pattern clip under a red "playback test only, not sign language" banner |
 
-Diacritics, hamza forms (`أ/ا`), `ة/ه`, `ى/ي` and punctuation are ignored, so
+Diacritics, hamza alef forms (`أ إ آ ٱ → ا`) and punctuation are ignored. `ة/ه` and `ى/ي` are **not** (they can
+distinguish different words); a sentence differing only in those is offered as an explicit suggestion. So
 `السَّلامُ عليكم!` also matches. Other inputs to try:
 
 | Input | Expected result |
@@ -275,13 +348,14 @@ Typed input (steps 10–11) always works, even if speech does not.
 app/src/main/java/org/signbridge/app/
 ├── speech/        SpeechRecognitionEngine (interface) ← AndroidSpeechRecognitionEngine
 ├── text/          ArabicNormalizer (pure Kotlin)
-├── translation/   PhraseTranslator (interface) ← CatalogPhraseTranslator → PhraseMatcher
+├── translation/   PhraseTranslator (interface) ← CatalogPhraseTranslator → PhraseMatcher; SupportedSentences (search/suggest)
 │                  TranslationResult (matched IDs + unsupported text), TranslationOutcome/Verdict
 │                  TranslationService (interface) ← DefaultTranslationService
 ├── media/         MediaResolver (interface) ← ContentMediaResolver; MediaPolicy (pure, single gate)
 ├── playback/      SignPlayer (interface) ← ExoSignPlayer (Media3)
 ├── content/       CatalogManifest/Parser/Validator, CatalogProvider ← RoomCatalogRepository, db/ (Room)
-├── ui/            TranslatorViewModel (StateFlow), TranslatorScreen (Compose), theme/
+├── memo/          Memo, MemoDao/Entity (Room), MemoRepository ← RoomMemoRepository
+├── ui/            TranslatorViewModel/Screen, MemosViewModel/Screen (Compose), theme/
 ├── SignBridgeApp  AppContainer: manual wiring; swap implementations here
 └── MainActivity
 ```
@@ -292,6 +366,16 @@ Data flow: speech → editable transcript → `PhraseTranslator` (matching only)
 recognition (for example with an embedded model) or translation (for example a
 reviewed sentence-level model) without touching the other layers.
 `MediaPolicy` is the only place that decides whether a clip may play.
+
+The Room database (`sign_catalog.db`, version 3) holds the catalog index and
+the memos. Every version step has an explicit migration (1→2 adds the
+provenance columns, 2→3 adds `memos`). There is no destructive fallback, so a
+missing migration fails loudly instead of deleting memos. Catalog imports
+only replace catalog tables. Migrations are tested on a device by
+`app/src/androidTest/.../CatalogDatabaseMigrationTest.kt`. Run them with
+`adb install -r -t` of the test APK and `am instrument`, not
+`connectedAndroidTest`, which uninstalls the app and its data afterwards (see
+[docs/DEMO_WALKTHROUGH.md](docs/DEMO_WALKTHROUGH.md)).
 
 ## Dependency versions
 
@@ -328,9 +412,23 @@ path-length note above).
 | Emulator (API 36 Google APIs x86_64, WHPX) | ✅ App launches without crashes; Arabic RTL layout; "sign video not supplied" result for `السلام عليكم`; playback-test clip plays with warning banner, pause/play, replay and 0.5× speed; mic permission requested on first tap; listening state with level meter and cancel; mode note correctly reported the system service (no on-device Arabic on that image); pressing Home stopped the active `VOICE_RECOGNITION` recording (confirmed in `dumpsys audio`) and the app came back idle. **Note:** that run used `-no-audio`, so it checked UI states and microphone release only, not speech. |
 | Emulator with `-allow-host-audio` | ⚠️ Partial. Host microphone input enabled (emulator log: "Allowing host microphone input"), and a session opened an active `VOICE_RECOGNITION` recording through *Speech Services by Google*. The emulator was closed before a result came back, so **Arabic transcription is still unverified**. |
 
+**Isharah educational previews (2026-10-21, AVD `MyLecture_API36`, API 36):**
+8 clips imported from Isharah-500 signer `00` into the device folder. The device
+catalog loaded with no errors. For each clip: preview verdict shown, no
+auto-play, played after tapping عرض (screen motion measured in the video area
+during playback), reached the end without errors. Square 256×256 clips are shown
+uncropped. 64 unit tests passed, lint reported no issues.
+
+**Milestone 3 (2026-10-21, same AVD):** see the acceptance table in
+[docs/DEMO_WALKTHROUGH.md](docs/DEMO_WALKTHROUGH.md#what-was-verified-2026-10-21).
+101 unit tests and 3 on-device migration tests passed, and lint reported no
+issues. The quick-start scripts were run on this one development laptop only,
+not on a second machine.
+
 **Not verified here (needs your phone):**
 
-- Real Arabic speech recognition accuracy and the final-transcript path (the emulator has no real microphone audio).
+- **Live Arabic speech transcription: deferred, unverified.** No spoken audio has produced Arabic text in any test so far. Speech-error recovery is covered by unit tests only.
+- **First-time setup on a second machine: unverified.** The download, licence and AVD-creation paths of `setup-android.ps1` have not been run on a machine without tooling.
 - On-device recognition with an installed Arabic model (Android 13+).
 - Physical-device performance, TalkBack walkthrough, rotation during listening, and typing Arabic with a real keyboard (adb cannot type Arabic, so the emulator test used the phrase list).
 - Release (`assembleRelease`) build and signing. Not attempted.

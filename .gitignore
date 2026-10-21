@@ -11,3 +11,6 @@ build/
 # OS
 .DS_Store
 Thumbs.db
+
+# Machine-specific tooling settings and logs (scripts/setup-android.ps1, run-android.ps1)
+/.local/

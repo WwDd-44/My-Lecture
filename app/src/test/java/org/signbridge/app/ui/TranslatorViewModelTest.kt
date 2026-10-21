@@ -25,7 +25,9 @@ import org.signbridge.app.content.CatalogProvider
 import org.signbridge.app.content.CatalogSnapshot
 import org.signbridge.app.content.CatalogSourceKind
 import org.signbridge.app.content.CatalogState
+import org.signbridge.app.content.ReviewStatus
 import org.signbridge.app.entry
+import org.signbridge.app.syntheticSource
 import org.signbridge.app.media.MediaPolicy
 import org.signbridge.app.playback.PlaybackState
 import org.signbridge.app.playback.SignPlayer
@@ -33,6 +35,7 @@ import org.signbridge.app.speech.SpeechError
 import org.signbridge.app.speech.SpeechEvent
 import org.signbridge.app.speech.SpeechRecognitionEngine
 import org.signbridge.app.translation.PhraseMatcher
+import org.signbridge.app.translation.SuggestionKind
 import org.signbridge.app.translation.TranslationOutcome
 import org.signbridge.app.translation.TranslationService
 import org.signbridge.app.translation.Verdict
@@ -77,6 +80,7 @@ class TranslatorViewModelTest {
         }
         override fun togglePlayPause() = Unit
         override fun replay() = Unit
+        override fun rewind() = Unit
         override fun setSpeed(speed: Float) = Unit
         override fun pause() = Unit
         override fun stop() = Unit
@@ -89,7 +93,17 @@ class TranslatorViewModelTest {
         }
     }
 
-    private val entries = listOf(entry("greeting.salam", "السلام عليكم"))
+    private val previewText = "جملة تجريبية للاختبار"
+
+    private val entries = listOf(
+        entry("greeting.salam", "السلام عليكم"),
+        entry(
+            "fixture.preview",
+            previewText,
+            status = ReviewStatus.EDUCATIONAL_PREVIEW,
+            source = syntheticSource(previewText),
+        ),
+    )
 
     private val catalog = object : CatalogProvider {
         override val state = MutableStateFlow<CatalogState>(
@@ -191,6 +205,20 @@ class TranslatorViewModelTest {
     }
 
     @Test
+    fun `educational preview needs an explicit tap to play`() = runTest {
+        vm.onTranscriptChange(previewText)
+        vm.translate()
+        assertEquals(Verdict.EDUCATIONAL_PREVIEW_ONLY, vm.state.value.outcome?.verdict)
+        assertFalse(vm.state.value.outcome!!.isCompleteTranslation)
+        assertTrue(player.played.isEmpty())
+        assertNull(vm.state.value.playingItem)
+
+        vm.playItem(0)
+        assertEquals(listOf("asset:///content/videos/fixture.preview.mp4"), player.played)
+        assertEquals(0, vm.state.value.playingItem)
+    }
+
+    @Test
     fun `partial translation does not auto-play`() = runTest {
         vm.onTranscriptChange("السلام عليكم يا صديقي")
         vm.translate()
@@ -237,6 +265,106 @@ class TranslatorViewModelTest {
         assertEquals(0, speech.active)
         assertEquals(MicState.Idle, vm.state.value.mic)
         assertTrue(player.releasedForBackground)
+    }
+
+    @Test
+    fun `speech failure keeps typed text editable`() = runTest {
+        vm.onTranscriptChange("نص مكتوب")
+        vm.startListening()
+        speech.sessions.last().send(SpeechEvent.Failed(SpeechError.NETWORK))
+        assertEquals("نص مكتوب", vm.state.value.transcript)
+        assertTrue(vm.state.value.canTranslate)
+        vm.onTranscriptChange("نص مكتوب ومعدل")
+        assertEquals("نص مكتوب ومعدل", vm.state.value.transcript)
+    }
+
+    @Test
+    fun `recognized text replacing typed text can be undone`() = runTest {
+        vm.onTranscriptChange("نص مكتوب")
+        vm.startListening()
+        speech.sessions.last().send(SpeechEvent.Final(listOf("السلام عليكم")))
+        assertEquals("السلام عليكم", vm.state.value.transcript)
+        assertEquals("نص مكتوب", vm.state.value.replacedText)
+        vm.undoReplace()
+        assertEquals("نص مكتوب", vm.state.value.transcript)
+        assertNull(vm.state.value.replacedText)
+    }
+
+    @Test
+    fun `unsupported sentence offers supported alternatives without playing`() = runTest {
+        vm.onTranscriptChange("عليكم الدرس اليوم")
+        vm.translate()
+        assertEquals(Verdict.UNSUPPORTED, vm.state.value.outcome?.verdict)
+        assertEquals(listOf("greeting.salam"), vm.state.value.suggestions.map { it.entry.id })
+        assertTrue(player.played.isEmpty())
+    }
+
+    @Test
+    fun `choosing an alternative fills the field visibly and never translates or plays`() = runTest {
+        vm.onTranscriptChange("عليكم الدرس اليوم")
+        vm.translate()
+        val outcome = vm.state.value.outcome
+
+        vm.useText("السلام عليكم")
+        val state = vm.state.value
+        assertEquals("السلام عليكم", state.transcript)
+        assertEquals("عليكم الدرس اليوم", state.replacedText)
+        assertTrue(state.outcomeIsStale)
+        assertEquals(outcome, state.outcome)
+        assertTrue(player.played.isEmpty())
+
+        vm.undoReplace()
+        assertEquals("عليكم الدرس اليوم", vm.state.value.transcript)
+    }
+
+    @Test
+    fun `typing after a replacement drops the undo`() = runTest {
+        vm.onTranscriptChange("أ")
+        vm.useText("السلام عليكم")
+        vm.onTranscriptChange("السلام عليكم ورحمة الله")
+        assertNull(vm.state.value.replacedText)
+    }
+
+    @Test
+    fun `memo text goes into an empty field without an undo notice`() = runTest {
+        vm.useText("نص من مذكرة")
+        assertEquals("نص من مذكرة", vm.state.value.transcript)
+        assertNull(vm.state.value.replacedText)
+        assertNull(vm.state.value.outcome)
+    }
+
+    @Test
+    fun `spelling variant is suggested, not matched, and not played`() = runTest {
+        // The preview fixture is spelled with ة; type it with ه instead.
+        vm.onTranscriptChange(previewText.replace('ة', 'ه'))
+        vm.translate()
+        assertEquals(Verdict.UNSUPPORTED, vm.state.value.outcome?.verdict)
+        val first = vm.state.value.suggestions.first()
+        assertEquals("fixture.preview", first.entry.id)
+        assertEquals(SuggestionKind.SPELLING_VARIANT, first.kind)
+        assertTrue(player.played.isEmpty())
+
+        vm.useText(first.entry.phraseAr)
+        assertEquals(previewText, vm.state.value.transcript)
+        assertTrue(player.played.isEmpty())
+        vm.translate()
+        assertEquals(Verdict.EDUCATIONAL_PREVIEW_ONLY, vm.state.value.outcome?.verdict)
+        assertTrue(player.played.isEmpty()) // still needs an explicit tap
+    }
+
+    @Test
+    fun `supported sentence has no suggestions`() = runTest {
+        vm.onTranscriptChange(previewText)
+        vm.translate()
+        assertTrue(vm.state.value.suggestions.isEmpty())
+    }
+
+    @Test
+    fun `leaving the screen stops listening`() = runTest {
+        vm.startListening()
+        vm.onLeaveScreen()
+        assertEquals(0, speech.active)
+        assertEquals(MicState.Idle, vm.state.value.mic)
     }
 
     @Test

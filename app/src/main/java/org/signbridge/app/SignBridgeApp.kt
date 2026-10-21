@@ -6,6 +6,8 @@ import org.signbridge.app.content.CatalogProvider
 import org.signbridge.app.content.RoomCatalogRepository
 import org.signbridge.app.content.db.CatalogDatabase
 import org.signbridge.app.media.ContentMediaResolver
+import org.signbridge.app.memo.MemoRepository
+import org.signbridge.app.memo.RoomMemoRepository
 import org.signbridge.app.translation.CatalogPhraseTranslator
 import org.signbridge.app.translation.DefaultTranslationService
 import org.signbridge.app.translation.TranslationService
@@ -21,6 +23,8 @@ class AppContainer(app: Application) {
         catalog = catalog,
         mediaResolver = ContentMediaResolver(app.assets, catalog, Dispatchers.IO),
     )
+
+    val memos: MemoRepository = RoomMemoRepository(database.memoDao(), Dispatchers.IO)
 }
 
 class SignBridgeApp : Application() {
