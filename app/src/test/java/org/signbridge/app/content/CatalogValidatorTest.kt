@@ -121,7 +121,9 @@ class CatalogValidatorTest {
         val report = CatalogValidator.validate(CatalogParser.parse(file.readText()))
         assertTrue(report.errors.toString(), report.isValid)
         assertTrue(report.entries.isNotEmpty())
-        assertTrue(report.entries.all { it.isDemo })
+        // Only demo records and Isharah educational previews (bundled with the authors' permission).
+        assertTrue(report.entries.all { it.isDemo || it.reviewStatus == ReviewStatus.EDUCATIONAL_PREVIEW })
+        assertTrue(report.entries.any { it.reviewStatus == ReviewStatus.EDUCATIONAL_PREVIEW })
         assertTrue(report.entries.none { it.reviewStatus == ReviewStatus.APPROVED })
         report.entries.mapNotNull { it.mediaPath }.forEach { path ->
             assertTrue("Missing bundled media $path", File("src/main/assets/content", path).isFile)

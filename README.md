@@ -31,7 +31,7 @@ cd My-Lecture
 |---|---|
 | **First time** (finds or installs the JDK, SDK, emulator and a phone AVD) | `powershell -ExecutionPolicy Bypass -File scripts\setup-android.ps1` |
 | **Then, and after every `git pull`** (builds, installs, opens the app in the emulator window) | `powershell -ExecutionPolicy Bypass -File scripts\run-android.ps1` |
-| **Optional:** real Isharah preview clips you generated locally | `powershell -ExecutionPolicy Bypass -File scripts\load-local-content.ps1 -ContentPath "<your content folder>"` |
+| **Optional:** a different content pack you generated locally (the Isharah previews are already bundled) | `powershell -ExecutionPolicy Bypass -File scripts\load-local-content.ps1 -ContentPath "<your content folder>"` |
 
 What the scripts do and don't do:
 
@@ -53,11 +53,10 @@ What the scripts do and don't do:
 - **Load content** checks the pack first (JSON, schema, IDs, safe paths, every
   video present, checksums). It copies only `catalog.json` and the referenced
   videos, deletes nothing on the device, and restarts the app so it imports the
-  pack. Without a pack the app runs with its bundled demo placeholders and
-  explains how to add content. The Isharah clips are **not** in this
-  repository and are never shared by it: each person downloads the dataset from
-  the official page under its terms and generates the pack locally (see
-  [docs/ISHARAH_INTEGRATION.md](docs/ISHARAH_INTEGRATION.md)).
+  pack, which replaces the bundled catalog while it is on the device. Without a
+  pack the app uses its bundled catalog: the 8 Isharah educational previews
+  (included with the dataset authors' written permission) plus the remaining
+  demo placeholders. See [docs/ISHARAH_INTEGRATION.md](docs/ISHARAH_INTEGRATION.md).
 
 Machine-specific state stays out of Git: `.local\android.json` (chosen SDK, JDK
 and AVD), `.local\logs\` (Gradle, emulator, install and logcat logs) and
@@ -92,7 +91,7 @@ They are never wiped, and the app is never uninstalled.
 | Video | Media3 ExoPlayer: play/pause, replay, speed 0.5× / 0.75× / 1×, and a larger view. The video keeps its own aspect ratio and the whole frame is shown, never cropped or stretched. Auto-plays only for a complete single-phrase result. |
 | Memos | Local Arabic text notes (title, body, created and updated times): create from typed or recognized text, list, reopen, edit, delete with confirmation, and send a memo's text to the translation field. Saving text is not a translation. Stored in Room on the device only: no accounts, sync, cloud backup or audio. Kept across restarts, app updates and content reloads. |
 | Lifecycle | Duplicate recognition sessions are blocked. Late results from cancelled sessions and translations for text that has since changed are discarded. When the app goes to the background the microphone is released and the player is released, then restored paused at the same position. |
-| Research-dataset previews | Optional, for the course project: complete-sentence Saudi Sign Language clips from the Isharah dataset, imported with `tools/isharah_import.py` into the device folder only, never into Git or the APK. They show as `EDUCATIONAL_PREVIEW`: played only on tap, always with the disclaimer, source and citation, and never counted as a translation. See [docs/ISHARAH_INTEGRATION.md](docs/ISHARAH_INTEGRATION.md), including the dataset's educational-use and no-redistribution terms. |
+| Research-dataset previews | Optional, for the course project: complete-sentence Saudi Sign Language clips from the Isharah dataset, converted with `tools/isharah_import.py` and bundled in the APK (`app/src/main/assets/content/`) with the dataset authors' written permission. They show as `EDUCATIONAL_PREVIEW`: played only on tap, always with the disclaimer, source and citation, and never counted as a translation. See [docs/ISHARAH_INTEGRATION.md](docs/ISHARAH_INTEGRATION.md), including the dataset's educational-use terms and what the permission covers. |
 | Content | `catalog.json` is validated and imported into Room. A catalog can be bundled in the APK or pushed to the device folder without a rebuild. See [docs/CONTENT_GUIDE.md](docs/CONTENT_GUIDE.md). |
 | UI | Arabic, forced RTL, Material 3 with a fixed deep-teal / warm-white / mint palette (light and dark; main text and button pairs meet WCAG AA contrast). Two destinations in a bottom bar: **الترجمة** and **مذكراتي**. Rounded cards, large microphone control, touch targets of at least 48dp, content descriptions on icon buttons and TalkBack live regions for status changes. The result and the playing video scroll into view automatically, and on small screens the video height is capped so the label, the whole video and its controls fit on screen together. |
 
@@ -139,7 +138,7 @@ Check: `git --version` prints a version.
 > **Maintainer note:** the remote `https://github.com/WwDd-44/My-Lecture.git`
 > exists and has the earlier commits, so cloning works. Teammates only receive
 > changes that are committed and pushed. Until the latest work is pushed, a fresh
-> clone won't contain it (for example `scripts\`, memos and the Isharah previews).
+> clone won't contain it (for example the bundled Isharah previews).
 
 ```powershell
 cd $HOME\source          # any short folder; avoid very deep paths (see step 5)

@@ -1,19 +1,249 @@
 {
-  "schemaVersion": 1,
-  "catalogVersion": 1,
+  "schemaVersion": 2,
+  "catalogVersion": 2,
   "signLanguage": "sdl",
   "signLanguageName": "لغة الإشارة السعودية (Saudi Sign Language)",
-  "notice": "DEMO CATALOG. No reviewed sign videos have been supplied. Every phrase below is a demo record with no sign content. Phrases and aliases must be confirmed, and every video recorded and approved, by fluent Deaf signers of Saudi Sign Language before any entry is set to APPROVED.",
+  "notice": "Bundled catalog. Isharah-500 entries are EDUCATIONAL_PREVIEW clips included with prior written permission from the dataset authors (https://snalyami.github.io/Isharah_CSLR/); they are dataset provenance, not an independent review, and the dataset's other terms (non-commercial academic and educational use, citation) still apply. Remaining entries are demo records with no sign content. Phrases must be confirmed, and every video recorded and approved, by fluent Deaf signers of Saudi Sign Language before any entry is set to APPROVED.",
   "entries": [
     {
-      "id": "greeting.salam",
+      "id": "isharah500.00_0366",
       "phraseAr": "السلام عليكم",
-      "aliases": ["سلام عليكم"],
-      "mediaPath": null,
+      "aliases": [],
+      "mediaPath": "videos/isharah500.00_0366.mp4",
       "contentVersion": 1,
-      "reviewStatus": "DEMO_PLACEHOLDER",
-      "reviewNotes": "Demo record. Sign video not supplied.",
-      "demo": true
+      "reviewStatus": "EDUCATIONAL_PREVIEW",
+      "reviewNotes": "Research-dataset clip. Not independently reviewed for this app.",
+      "demo": false,
+      "source": {
+        "dataset": "Isharah-500",
+        "downloadId": "Isharah-500 official share folder isharah500_compressed, file 00.zip (1049056029 bytes, SHA-256 0d6942f200adc54666b71c44a584c0b6d0cb146b4c35b7f03b3d4ce2acc0556a)",
+        "sampleId": "00_0366",
+        "annotationFile": "Annotations/SI/train.txt, Annotations/US/train.txt",
+        "originalText": "السلام عليكم",
+        "originalGloss": "السلام_عليكم",
+        "citation": "Alyami, S., Luqman, H., Al-Azani, S., Alowaifeer, M., Alharbi, Y., Alonaizan, Y. Isharah: A Large-Scale Multi-Scene Dataset for Continuous Sign Language Recognition. IEEE Transactions on Multimedia, 2026.",
+        "doi": "10.1109/TMM.2026.3664959",
+        "termsUrl": "https://snalyami.github.io/Isharah_CSLR/",
+        "accessedOn": "2026-10-20"
+      },
+      "processing": {
+        "sourceFile": "00/00_0366/frame0000.jpg..frame0111.jpg",
+        "sourceSha256": "5232247e9bdb953d35c362f0aa88d881b9983b55628e53041f6829b603641a5e",
+        "outputSha256": "eadbfe28f1238d511b257fb3644e1445eab3bee46e43e4fbe8d70b2b0788cb8f",
+        "command": "ffmpeg -hide_banner -loglevel error -y -framerate 30 -start_number 0 -i 00/00_0366/frame%04d.jpg -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart -an videos/isharah500.00_0366.mp4",
+        "notes": "112 frames of 256x256 encoded unchanged in size and order (no resize, crop, rotation, trimming or concatenation; audio none). all frames checked: identical size, no EXIF rotation. Frame rate 30 fps is an assumption: the dataset does not state it. sourceSha256 covers each frame's name and bytes in order.",
+        "assumedFrameRate": 30.0
+      }
+    },
+    {
+      "id": "isharah500.00_0067",
+      "phraseAr": "كيف حالك",
+      "aliases": [],
+      "mediaPath": "videos/isharah500.00_0067.mp4",
+      "contentVersion": 1,
+      "reviewStatus": "EDUCATIONAL_PREVIEW",
+      "reviewNotes": "Research-dataset clip. Not independently reviewed for this app.",
+      "demo": false,
+      "source": {
+        "dataset": "Isharah-500",
+        "downloadId": "Isharah-500 official share folder isharah500_compressed, file 00.zip (1049056029 bytes, SHA-256 0d6942f200adc54666b71c44a584c0b6d0cb146b4c35b7f03b3d4ce2acc0556a)",
+        "sampleId": "00_0067",
+        "annotationFile": "Annotations/SI/train.txt, Annotations/US/train.txt",
+        "originalText": "كيف حالك",
+        "originalGloss": "سوال صحه هو",
+        "citation": "Alyami, S., Luqman, H., Al-Azani, S., Alowaifeer, M., Alharbi, Y., Alonaizan, Y. Isharah: A Large-Scale Multi-Scene Dataset for Continuous Sign Language Recognition. IEEE Transactions on Multimedia, 2026.",
+        "doi": "10.1109/TMM.2026.3664959",
+        "termsUrl": "https://snalyami.github.io/Isharah_CSLR/",
+        "accessedOn": "2026-10-20"
+      },
+      "processing": {
+        "sourceFile": "00/00_0067/frame0000.jpg..frame0091.jpg",
+        "sourceSha256": "65f2ed7b42ba968099676251278a013a70a8b8cf4f501b1380fab7e71e662e4b",
+        "outputSha256": "c402051b446c7ab9b9876f1cfea7dbf8973d59f91b8425793b33abe3650e7863",
+        "command": "ffmpeg -hide_banner -loglevel error -y -framerate 30 -start_number 0 -i 00/00_0067/frame%04d.jpg -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart -an videos/isharah500.00_0067.mp4",
+        "notes": "92 frames of 256x256 encoded unchanged in size and order (no resize, crop, rotation, trimming or concatenation; audio none). all frames checked: identical size, no EXIF rotation. Frame rate 30 fps is an assumption: the dataset does not state it. sourceSha256 covers each frame's name and bytes in order.",
+        "assumedFrameRate": 30.0
+      }
+    },
+    {
+      "id": "isharah500.00_0246",
+      "phraseAr": "شكرا",
+      "aliases": [],
+      "mediaPath": "videos/isharah500.00_0246.mp4",
+      "contentVersion": 1,
+      "reviewStatus": "EDUCATIONAL_PREVIEW",
+      "reviewNotes": "Research-dataset clip. Not independently reviewed for this app.",
+      "demo": false,
+      "source": {
+        "dataset": "Isharah-500",
+        "downloadId": "Isharah-500 official share folder isharah500_compressed, file 00.zip (1049056029 bytes, SHA-256 0d6942f200adc54666b71c44a584c0b6d0cb146b4c35b7f03b3d4ce2acc0556a)",
+        "sampleId": "00_0246",
+        "annotationFile": "Annotations/SI/train.txt, Annotations/US/train.txt",
+        "originalText": "شكرا",
+        "originalGloss": "شكر",
+        "citation": "Alyami, S., Luqman, H., Al-Azani, S., Alowaifeer, M., Alharbi, Y., Alonaizan, Y. Isharah: A Large-Scale Multi-Scene Dataset for Continuous Sign Language Recognition. IEEE Transactions on Multimedia, 2026.",
+        "doi": "10.1109/TMM.2026.3664959",
+        "termsUrl": "https://snalyami.github.io/Isharah_CSLR/",
+        "accessedOn": "2026-10-20"
+      },
+      "processing": {
+        "sourceFile": "00/00_0246/frame0000.jpg..frame0074.jpg",
+        "sourceSha256": "5f1f708864755ae649f5ecc45a0bff26a215202d4022af9b3d2032469bbbf283",
+        "outputSha256": "0e4da1cc2197ede6eceaec013a491d33fe15315bc9b77943e22aeb6ca1a3089d",
+        "command": "ffmpeg -hide_banner -loglevel error -y -framerate 30 -start_number 0 -i 00/00_0246/frame%04d.jpg -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart -an videos/isharah500.00_0246.mp4",
+        "notes": "75 frames of 256x256 encoded unchanged in size and order (no resize, crop, rotation, trimming or concatenation; audio none). all frames checked: identical size, no EXIF rotation. Frame rate 30 fps is an assumption: the dataset does not state it. sourceSha256 covers each frame's name and bytes in order.",
+        "assumedFrameRate": 30.0
+      }
+    },
+    {
+      "id": "isharah500.00_0247",
+      "phraseAr": "شكرا لمساعدتك",
+      "aliases": [],
+      "mediaPath": "videos/isharah500.00_0247.mp4",
+      "contentVersion": 1,
+      "reviewStatus": "EDUCATIONAL_PREVIEW",
+      "reviewNotes": "Research-dataset clip. Not independently reviewed for this app.",
+      "demo": false,
+      "source": {
+        "dataset": "Isharah-500",
+        "downloadId": "Isharah-500 official share folder isharah500_compressed, file 00.zip (1049056029 bytes, SHA-256 0d6942f200adc54666b71c44a584c0b6d0cb146b4c35b7f03b3d4ce2acc0556a)",
+        "sampleId": "00_0247",
+        "annotationFile": "Annotations/SI/train.txt, Annotations/US/train.txt",
+        "originalText": "شكرا لمساعدتك",
+        "originalGloss": "شكر مساعده",
+        "citation": "Alyami, S., Luqman, H., Al-Azani, S., Alowaifeer, M., Alharbi, Y., Alonaizan, Y. Isharah: A Large-Scale Multi-Scene Dataset for Continuous Sign Language Recognition. IEEE Transactions on Multimedia, 2026.",
+        "doi": "10.1109/TMM.2026.3664959",
+        "termsUrl": "https://snalyami.github.io/Isharah_CSLR/",
+        "accessedOn": "2026-10-20"
+      },
+      "processing": {
+        "sourceFile": "00/00_0247/frame0000.jpg..frame0119.jpg",
+        "sourceSha256": "b5c3d4feb5ed30e71bd226ce729ab5015fb1d34f48f2eeab7d86a7a409006673",
+        "outputSha256": "24a01282b258e04df2ed72e845faea814c6004e0f7bd684e102323be7e6743b4",
+        "command": "ffmpeg -hide_banner -loglevel error -y -framerate 30 -start_number 0 -i 00/00_0247/frame%04d.jpg -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart -an videos/isharah500.00_0247.mp4",
+        "notes": "120 frames of 256x256 encoded unchanged in size and order (no resize, crop, rotation, trimming or concatenation; audio none). all frames checked: identical size, no EXIF rotation. Frame rate 30 fps is an assumption: the dataset does not state it. sourceSha256 covers each frame's name and bytes in order.",
+        "assumedFrameRate": 30.0
+      }
+    },
+    {
+      "id": "isharah500.00_0248",
+      "phraseAr": "صباح الخير",
+      "aliases": [],
+      "mediaPath": "videos/isharah500.00_0248.mp4",
+      "contentVersion": 1,
+      "reviewStatus": "EDUCATIONAL_PREVIEW",
+      "reviewNotes": "Research-dataset clip. Not independently reviewed for this app.",
+      "demo": false,
+      "source": {
+        "dataset": "Isharah-500",
+        "downloadId": "Isharah-500 official share folder isharah500_compressed, file 00.zip (1049056029 bytes, SHA-256 0d6942f200adc54666b71c44a584c0b6d0cb146b4c35b7f03b3d4ce2acc0556a)",
+        "sampleId": "00_0248",
+        "annotationFile": "Annotations/SI/train.txt, Annotations/US/train.txt",
+        "originalText": "صباح الخير",
+        "originalGloss": "صباح خير",
+        "citation": "Alyami, S., Luqman, H., Al-Azani, S., Alowaifeer, M., Alharbi, Y., Alonaizan, Y. Isharah: A Large-Scale Multi-Scene Dataset for Continuous Sign Language Recognition. IEEE Transactions on Multimedia, 2026.",
+        "doi": "10.1109/TMM.2026.3664959",
+        "termsUrl": "https://snalyami.github.io/Isharah_CSLR/",
+        "accessedOn": "2026-10-20"
+      },
+      "processing": {
+        "sourceFile": "00/00_0248/frame0000.jpg..frame0119.jpg",
+        "sourceSha256": "4ca3e73d719ff7b8c512b17d738b0e99fad06b19058d43b59a8b204b46cfa933",
+        "outputSha256": "cd4dae6c65f96d978ea5b666aa6f289cee38473dc859ce68c4080f13c6418c39",
+        "command": "ffmpeg -hide_banner -loglevel error -y -framerate 30 -start_number 0 -i 00/00_0248/frame%04d.jpg -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart -an videos/isharah500.00_0248.mp4",
+        "notes": "120 frames of 256x256 encoded unchanged in size and order (no resize, crop, rotation, trimming or concatenation; audio none). all frames checked: identical size, no EXIF rotation. Frame rate 30 fps is an assumption: the dataset does not state it. sourceSha256 covers each frame's name and bytes in order.",
+        "assumedFrameRate": 30.0
+      }
+    },
+    {
+      "id": "isharah500.00_0274",
+      "phraseAr": "مع السلامه",
+      "aliases": [],
+      "mediaPath": "videos/isharah500.00_0274.mp4",
+      "contentVersion": 1,
+      "reviewStatus": "EDUCATIONAL_PREVIEW",
+      "reviewNotes": "Research-dataset clip. Not independently reviewed for this app.",
+      "demo": false,
+      "source": {
+        "dataset": "Isharah-500",
+        "downloadId": "Isharah-500 official share folder isharah500_compressed, file 00.zip (1049056029 bytes, SHA-256 0d6942f200adc54666b71c44a584c0b6d0cb146b4c35b7f03b3d4ce2acc0556a)",
+        "sampleId": "00_0274",
+        "annotationFile": "Annotations/SI/train.txt, Annotations/US/train.txt",
+        "originalText": "مع السلامه",
+        "originalGloss": "مع_السلامه",
+        "citation": "Alyami, S., Luqman, H., Al-Azani, S., Alowaifeer, M., Alharbi, Y., Alonaizan, Y. Isharah: A Large-Scale Multi-Scene Dataset for Continuous Sign Language Recognition. IEEE Transactions on Multimedia, 2026.",
+        "doi": "10.1109/TMM.2026.3664959",
+        "termsUrl": "https://snalyami.github.io/Isharah_CSLR/",
+        "accessedOn": "2026-10-20"
+      },
+      "processing": {
+        "sourceFile": "00/00_0274/frame0000.jpg..frame0077.jpg",
+        "sourceSha256": "39643895c342f95ab183d7bad94c16a0484a5a6cc0e12436df3af56e7fc17c1b",
+        "outputSha256": "9c533dbadcbbd22f5774abbbc08c2a3894508356d9db193ed46b4ec1c9053a2c",
+        "command": "ffmpeg -hide_banner -loglevel error -y -framerate 30 -start_number 0 -i 00/00_0274/frame%04d.jpg -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart -an videos/isharah500.00_0274.mp4",
+        "notes": "78 frames of 256x256 encoded unchanged in size and order (no resize, crop, rotation, trimming or concatenation; audio none). all frames checked: identical size, no EXIF rotation. Frame rate 30 fps is an assumption: the dataset does not state it. sourceSha256 covers each frame's name and bytes in order.",
+        "assumedFrameRate": 30.0
+      }
+    },
+    {
+      "id": "isharah500.00_0091",
+      "phraseAr": "اين الحمام",
+      "aliases": [],
+      "mediaPath": "videos/isharah500.00_0091.mp4",
+      "contentVersion": 1,
+      "reviewStatus": "EDUCATIONAL_PREVIEW",
+      "reviewNotes": "Research-dataset clip. Not independently reviewed for this app.",
+      "demo": false,
+      "source": {
+        "dataset": "Isharah-500",
+        "downloadId": "Isharah-500 official share folder isharah500_compressed, file 00.zip (1049056029 bytes, SHA-256 0d6942f200adc54666b71c44a584c0b6d0cb146b4c35b7f03b3d4ce2acc0556a)",
+        "sampleId": "00_0091",
+        "annotationFile": "Annotations/SI/train.txt, Annotations/US/train.txt",
+        "originalText": "اين الحمام",
+        "originalGloss": "سوال كرسي حمام",
+        "citation": "Alyami, S., Luqman, H., Al-Azani, S., Alowaifeer, M., Alharbi, Y., Alonaizan, Y. Isharah: A Large-Scale Multi-Scene Dataset for Continuous Sign Language Recognition. IEEE Transactions on Multimedia, 2026.",
+        "doi": "10.1109/TMM.2026.3664959",
+        "termsUrl": "https://snalyami.github.io/Isharah_CSLR/",
+        "accessedOn": "2026-10-20"
+      },
+      "processing": {
+        "sourceFile": "00/00_0091/frame0000.jpg..frame0110.jpg",
+        "sourceSha256": "c37fd016e7555ac23bd1db71b485756d67926398f37564ee686dc61a3f8d55e3",
+        "outputSha256": "9466538423c46b4c29ec0441eaf3589c68a283742e717054dadb437bc7928e02",
+        "command": "ffmpeg -hide_banner -loglevel error -y -framerate 30 -start_number 0 -i 00/00_0091/frame%04d.jpg -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart -an videos/isharah500.00_0091.mp4",
+        "notes": "111 frames of 256x256 encoded unchanged in size and order (no resize, crop, rotation, trimming or concatenation; audio none). all frames checked: identical size, no EXIF rotation. Frame rate 30 fps is an assumption: the dataset does not state it. sourceSha256 covers each frame's name and bytes in order.",
+        "assumedFrameRate": 30.0
+      }
+    },
+    {
+      "id": "isharah500.00_0270",
+      "phraseAr": "مرحبا انا بحاجه الى مساعده",
+      "aliases": [],
+      "mediaPath": "videos/isharah500.00_0270.mp4",
+      "contentVersion": 1,
+      "reviewStatus": "EDUCATIONAL_PREVIEW",
+      "reviewNotes": "Research-dataset clip. Not independently reviewed for this app.",
+      "demo": false,
+      "source": {
+        "dataset": "Isharah-500",
+        "downloadId": "Isharah-500 official share folder isharah500_compressed, file 00.zip (1049056029 bytes, SHA-256 0d6942f200adc54666b71c44a584c0b6d0cb146b4c35b7f03b3d4ce2acc0556a)",
+        "sampleId": "00_0270",
+        "annotationFile": "Annotations/SI/train.txt, Annotations/US/train.txt",
+        "originalText": "مرحبا انا بحاجه الى مساعده",
+        "originalGloss": "دعوه انا رغبه مساعده",
+        "citation": "Alyami, S., Luqman, H., Al-Azani, S., Alowaifeer, M., Alharbi, Y., Alonaizan, Y. Isharah: A Large-Scale Multi-Scene Dataset for Continuous Sign Language Recognition. IEEE Transactions on Multimedia, 2026.",
+        "doi": "10.1109/TMM.2026.3664959",
+        "termsUrl": "https://snalyami.github.io/Isharah_CSLR/",
+        "accessedOn": "2026-10-20"
+      },
+      "processing": {
+        "sourceFile": "00/00_0270/frame0000.jpg..frame0128.jpg",
+        "sourceSha256": "fe91ccc8b39855454f26690b74705622a7b489de0bf7016ce46581bea360f30f",
+        "outputSha256": "ab840bb4d25dcea5a1ba6031b3a811d0211a596ceac16a59dcc54d6c7939ca9f",
+        "command": "ffmpeg -hide_banner -loglevel error -y -framerate 30 -start_number 0 -i 00/00_0270/frame%04d.jpg -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart -an videos/isharah500.00_0270.mp4",
+        "notes": "129 frames of 256x256 encoded unchanged in size and order (no resize, crop, rotation, trimming or concatenation; audio none). all frames checked: identical size, no EXIF rotation. Frame rate 30 fps is an assumption: the dataset does not state it. sourceSha256 covers each frame's name and bytes in order.",
+        "assumedFrameRate": 30.0
+      }
     },
     {
       "id": "greeting.salam_reply",
@@ -26,39 +256,11 @@
       "demo": true
     },
     {
-      "id": "greeting.good_morning",
-      "phraseAr": "صباح الخير",
-      "aliases": [],
-      "mediaPath": null,
-      "contentVersion": 1,
-      "reviewStatus": "DEMO_PLACEHOLDER",
-      "reviewNotes": "Demo record. Sign video not supplied.",
-      "demo": true
-    },
-    {
-      "id": "courtesy.thank_you",
-      "phraseAr": "شكرا",
-      "aliases": ["شكرا لك"],
-      "mediaPath": null,
-      "contentVersion": 1,
-      "reviewStatus": "DEMO_PLACEHOLDER",
-      "reviewNotes": "Demo record. Sign video not supplied.",
-      "demo": true
-    },
-    {
-      "id": "question.how_are_you",
-      "phraseAr": "كيف حالك",
-      "aliases": ["كيف الحال", "كيفك"],
-      "mediaPath": null,
-      "contentVersion": 1,
-      "reviewStatus": "DEMO_PLACEHOLDER",
-      "reviewNotes": "Demo record. Sign video not supplied. Aliases are placeholders pending review.",
-      "demo": true
-    },
-    {
       "id": "request.need_help",
       "phraseAr": "أحتاج مساعدة",
-      "aliases": ["أحتاج إلى مساعدة"],
+      "aliases": [
+        "أحتاج إلى مساعدة"
+      ],
       "mediaPath": null,
       "contentVersion": 1,
       "reviewStatus": "DEMO_PLACEHOLDER",
@@ -68,21 +270,13 @@
     {
       "id": "question.where_restroom",
       "phraseAr": "أين دورة المياه",
-      "aliases": ["وين دورة المياه"],
+      "aliases": [
+        "وين دورة المياه"
+      ],
       "mediaPath": null,
       "contentVersion": 1,
       "reviewStatus": "DEMO_PLACEHOLDER",
       "reviewNotes": "Demo record. Sign video not supplied. Alias is a placeholder pending review.",
-      "demo": true
-    },
-    {
-      "id": "farewell.goodbye",
-      "phraseAr": "مع السلامة",
-      "aliases": [],
-      "mediaPath": null,
-      "contentVersion": 1,
-      "reviewStatus": "DEMO_PLACEHOLDER",
-      "reviewNotes": "Demo record. Sign video not supplied.",
       "demo": true
     },
     {

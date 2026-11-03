@@ -14,12 +14,10 @@ Prepared steps. Do them on the presenting laptop the day before.
 
 1. `powershell -ExecutionPolicy Bypass -File scripts\setup-android.ps1`, then
    `powershell -ExecutionPolicy Bypass -File scripts\run-android.ps1`.
-2. Generate your own content pack from your own Isharah download
-   ([ISHARAH_INTEGRATION.md](ISHARAH_INTEGRATION.md)), then
-   `powershell -ExecutionPolicy Bypass -File scripts\load-local-content.ps1 -ContentPath "<pack folder>"`.
-   The phrase list should say **العبارات المدعومة: 8** with source **مجلد الجهاز**.
-   Don't copy the pack to other machines or put it in slides. The dataset terms
-   forbid redistribution without the authors' written permission.
+2. The 8 Isharah previews are bundled in the APK, so nothing needs loading.
+   The phrase list should show them with source **مدمج في التطبيق**. If an
+   older device pack is still on the emulator it takes priority; remove it with
+   `adb shell rm -r /sdcard/Android/data/org.signbridge.app/files/content`.
 3. Set Windows' default **input** device to the real microphone. Run the
    emulator through `run-android.ps1` so host audio is allowed. Speak one
    sentence as a rehearsal: speech recognition has **not** been verified on this

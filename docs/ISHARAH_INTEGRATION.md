@@ -24,14 +24,16 @@ the official "Usage License" section. The page itself is authoritative.
 
 What this means for the project:
 
-- Keeping files on your own computer and copying them to your own emulator with
-  `adb` is how the workflow below works. **That alone does not establish
-  compliance.** Compliance depends on how the content is used and shared.
-- Do not commit dataset files, generated catalogs or converted videos to Git.
-  Don't upload them anywhere, attach them to submissions, or put them in an APK
-  you share. If clips need to be shown to others outside your own device (for
-  example, sharing a build with classmates or examiners), ask the dataset
-  authors for written permission first.
+- **Permission obtained.** The project has prior written permission from the
+  dataset authors to include the 8 converted preview clips and their catalog
+  entries in this repository and in the APK. They are bundled under
+  `app/src/main/assets/content/` (`catalog.json` and `videos/isharah500.*.mp4`),
+  so a fresh clone builds and runs with them. No device import is needed.
+- The permission covers those bundled clips only. The raw dataset (signer zips,
+  frames, annotation files) stays outside the repository; don't commit, upload or
+  share it. Adding more clips to the bundle needs the same permission.
+- Citation and the other terms (non-commercial, educational use, no attempt to
+  identify signers) still apply to the bundled clips.
 - Coming from a dataset is **provenance, not review**. Clips stay
   `EDUCATIONAL_PREVIEW` until fluent Deaf signers review them for this app.
 
@@ -54,6 +56,10 @@ Citation:
 | Frame rate | **Not stated** by the dataset or the paper. 30 fps is assumed (the official sample MP4 is 29.97 fps). This is recorded in each entry's `processing.notes`. |
 
 ## Steps (Windows)
+
+These steps are only for **regenerating** the clips or making a different set.
+The 8 example clips are already bundled in the APK, so a normal clone does not
+need them.
 
 1. Download from the official page into a folder **outside the repository**:
    - `Isharah500 Readme.docx` and the `Annotations` folder;
@@ -122,13 +128,12 @@ Citation:
 Signer `00`, all listed in `Annotations/SI/train.txt` and `Annotations/US/train.txt`:
 `00_0366`, `00_0067`, `00_0246`, `00_0247`, `00_0248`, `00_0274`, `00_0091`, `00_0270`.
 
-Sharing with teammates: don't send them the pack. Each teammate downloads the
-dataset from the official page under its terms and runs steps 1–4 on their own
-computer.
+These 8 clips are the ones bundled in the APK. Teammates get them by cloning;
+they don't need the dataset unless they regenerate or extend the set.
 
-Their Arabic texts are not copied into this repository: annotation content
-stays with the dataset. The import tool reads them verbatim from the annotation
-files. The dataset writes Arabic without hamza and often with ه where standard
+Their Arabic texts and glosses are in the bundled `catalog.json` only, as part
+of the permitted clips; the annotation files themselves stay with the dataset.
+The import tool reads them verbatim from the annotation files. The dataset writes Arabic without hamza and often with ه where standard
 spelling has ة. Matching ignores the hamza difference (`أين` matches `اين`) but
 not `ة/ه`. Typing the standard spelling of such a sentence shows it as an
 explicit **spelling-variant suggestion** to choose, not as a match. The dataset

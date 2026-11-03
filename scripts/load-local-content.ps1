@@ -3,12 +3,10 @@
     Copies a locally generated content pack (catalog.json + videos) to the app on the emulator.
 
 .DESCRIPTION
-    Optional. Without it the app runs with its bundled demo placeholders.
-
-    The pack is NOT in this repository and is not shared by it. For the Isharah
-    educational previews, each person downloads the dataset from its official page
-    under its terms and generates the pack locally with tools\isharah_import.py
-    (see docs\ISHARAH_INTEGRATION.md).
+    Optional. Without it the app runs with its bundled catalog, which already
+    includes the Isharah educational previews. Use this only for a different pack
+    generated locally with tools\isharah_import.py (see docs\ISHARAH_INTEGRATION.md).
+    A device pack replaces the bundled catalog while it is on the device.
 
     Before anything is copied, the pack is checked: catalog.json must parse, use a
     supported schema, have unique well-formed IDs and safe relative media paths, and
