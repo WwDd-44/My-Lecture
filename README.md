@@ -323,9 +323,17 @@ Typed input (steps 10–11) always works, even if speech does not.
 
 ### Troubleshooting
 
-- **Level bar never moves:** the emulator was started without
-  `-allow-host-audio` (or the Extended-controls switch is off), the Windows
-  default input is a virtual device, or microphone privacy blocks desktop apps.
+- **Level bar never moves, or "no speech captured" every time:** **both** steps
+  7 and 8 are needed; either one alone still gives silence. Check that the
+  emulator was started with `-allow-host-audio` or the Extended-controls switch
+  is on (an emulator started from Android Studio has it off, and it resets on
+  every restart), that the Windows default input is the real microphone and not
+  a virtual one such as *Steam Streaming Microphone*, and that microphone
+  privacy allows desktop apps. In logcat this shows up as
+  `NO_SPEECH_DETECTED` from the speech service.
+- **Offline Arabic is not available on the emulator:** the API 36 Google APIs
+  image has no on-device Arabic pack (logcat: `MDD does not support locale:
+  ar-SA`), so recognition always uses the online service and needs internet.
 - **`adb` says "waiting for device" or "error: closed":** the emulator window
   was closed or the emulator stopped. Start it again (step 8).
 - **Mic permission was denied permanently:** tap **فتح الإعدادات** in the app,
@@ -409,7 +417,8 @@ path-length note above).
 | `testDebugUnitTest` | ✅ 55 tests, 0 failures: normalizer (6), phrase matcher incl. aliases / unsupported / partial / multi-phrase (11), media policy (4), translation outcome incl. missing & unreviewed media (10), catalog validator + bundled & example catalogs (12), ViewModel session / stale-result / lifecycle (12) |
 | `lintDebug` | ✅ No issues found |
 | Emulator (API 36 Google APIs x86_64, WHPX) | ✅ App launches without crashes; Arabic RTL layout; "sign video not supplied" result for `السلام عليكم`; playback-test clip plays with warning banner, pause/play, replay and 0.5× speed; mic permission requested on first tap; listening state with level meter and cancel; mode note correctly reported the system service (no on-device Arabic on that image); pressing Home stopped the active `VOICE_RECOGNITION` recording (confirmed in `dumpsys audio`) and the app came back idle. **Note:** that run used `-no-audio`, so it checked UI states and microphone release only, not speech. |
-| Emulator with `-allow-host-audio` | ⚠️ Partial. Host microphone input enabled (emulator log: "Allowing host microphone input"), and a session opened an active `VOICE_RECOGNITION` recording through *Speech Services by Google*. The emulator was closed before a result came back, so **Arabic transcription is still unverified**. |
+| Emulator with `-allow-host-audio` | ⚠️ Partial. Host microphone input enabled (emulator log: "Allowing host microphone input"), and a session opened an active `VOICE_RECOGNITION` recording through *Speech Services by Google*. The emulator was closed before a result came back, so Arabic transcription was not verified in that run. |
+| Live Arabic speech (2026-11-03, AVD `MyLecture_API36`, emulator started from Android Studio) | ✅ Arabic speech was transcribed and the flow worked end to end, tested by hand by the project owner on the laptop microphone. The app requested `ar-SA`; recognition ran through the **online** Google service, since the image has no offline Arabic pack. It needed both the Windows default input set to the real microphone and the emulator's *Virtual microphone uses host audio input* switch on. With either missing, the service returned `NO_SPEECH_DETECTED`. |
 
 **Isharah educational previews (2026-10-21, AVD `MyLecture_API36`, API 36):**
 8 clips imported from Isharah-500 signer `00` into the device folder. The device
@@ -426,7 +435,7 @@ not on a second machine.
 
 **Not verified here (needs your phone):**
 
-- **Live Arabic speech transcription: deferred, unverified.** No spoken audio has produced Arabic text in any test so far. Speech-error recovery is covered by unit tests only.
+- **Live Arabic speech on a physical phone.** Verified on the emulator only (online recognition, 2026-11-03, see above). Speech-error recovery is covered by unit tests only.
 - **First-time setup on a second machine: unverified.** The download, licence and AVD-creation paths of `setup-android.ps1` have not been run on a machine without tooling.
 - On-device recognition with an installed Arabic model (Android 13+).
 - Physical-device performance, TalkBack walkthrough, rotation during listening, and typing Arabic with a real keyboard (adb cannot type Arabic, so the emulator test used the phrase list).

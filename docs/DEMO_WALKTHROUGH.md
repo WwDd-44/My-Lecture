@@ -18,10 +18,13 @@ Prepared steps. Do them on the presenting laptop the day before.
    The phrase list should show them with source **مدمج في التطبيق**. If an
    older device pack is still on the emulator it takes priority; remove it with
    `adb shell rm -r /sdcard/Android/data/org.signbridge.app/files/content`.
-3. Set Windows' default **input** device to the real microphone. Run the
-   emulator through `run-android.ps1` so host audio is allowed. Speak one
-   sentence as a rehearsal: speech recognition has **not** been verified on this
-   setup (see below), so have the typed fallback ready.
+3. Set Windows' default **input** device to the real microphone, not a virtual
+   one such as *Steam Streaming Microphone*. Run the emulator through
+   `run-android.ps1` so host audio is allowed, or, if you start it from Android
+   Studio, turn on **⋯ → Microphone → Virtual microphone uses host audio input**
+   (it resets on every restart). Both are needed. Keep internet on: the
+   emulator has no offline Arabic. Speak one sentence as a rehearsal, and keep
+   the typed fallback ready.
 4. Keep the emulator window open. Closing it shuts the virtual phone down;
    rerunning `run-android.ps1` reopens it with memos and content kept.
 5. Typing Arabic: the laptop keyboard can't type Arabic into the emulator.
@@ -59,7 +62,7 @@ physical phone was tested. "Passed" means it was observed in that environment.
 | Typed input → editable transcript → matching preview with explicit **عرض** | Passed | UI automation: preview verdict, play button shown, no auto-play |
 | Correcting a transcript (partial → corrected → match) | Passed | «أين الحمام يا صديقي» gave a partial result. After deleting two words, «أين الحمام» matched the dataset's hamza-less spelling. |
 | Speech-error recovery (typed text kept and editable) | Unit-tested; **emulator verification pending** | `TranslatorViewModelTest`; no recognition error was triggered on the emulator |
-| Live Arabic transcription | **Deferred / unverified** by user choice | No spoken audio was tested in this batch |
+| Live Arabic transcription | **Passed on 2026-11-03** (emulator, online recognition) | Tested by hand by the project owner with the laptop microphone. Needed host audio on in the emulator and the real mic as the Windows default input; without them the service returned `NO_SPEECH_DETECTED`. Not tested on a physical phone. |
 | Microphone permission prompt | **Not reverified in this run** | Tested in an earlier milestone. In this run the permission was granted with `adb shell pm grant`, so the prompt wasn't shown. |
 | Conservative normalization: diacritics, punctuation and hamza alef forms only; ة≠ه, ى≠ي | Passed | `ArabicNormalizerTest` (incl. documented alef ambiguity and ة/ه regression pairs), `PhraseMatcherTest`, `CatalogValidatorTest` |
 | ة/ه or ى/ي spelling differences offered as explicit suggestions, never matched | Passed | `SupportedSentencesTest`, `TranslatorViewModelTest`. Emulator: «مع السلامة» → unsupported plus a spelling-variant suggestion with the dataset text unchanged. Choosing it filled the field without playing; then it matched as a preview. The exact dataset spelling and a hamza-only difference still match. |
