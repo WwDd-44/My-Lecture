@@ -50,6 +50,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -92,6 +95,9 @@ import org.signbridge.app.content.ReviewStatus
 import org.signbridge.app.media.MediaResolution
 import org.signbridge.app.speech.ModeReason
 import org.signbridge.app.speech.RecognitionMode
+import org.signbridge.app.speech.SpeechLanguage
+import org.signbridge.app.text.TextScript
+import org.signbridge.app.text.TextScripts
 import org.signbridge.app.translation.OutcomeItem
 import org.signbridge.app.translation.Suggestion
 import org.signbridge.app.translation.SuggestionKind
@@ -176,6 +182,7 @@ fun TranslatorScreen(
                 state = state,
                 onMicClick = onMicClick,
                 onCancel = vm::cancelListening,
+                onSelectLanguage = vm::selectLanguage,
                 onRetry = { vm.dismissMicError(); onMicClick() },
                 onDismissError = vm::dismissMicError,
                 onOpenSettings = openAppSettings,
@@ -187,6 +194,7 @@ fun TranslatorScreen(
                 onClear = vm::clearTranscript,
                 onAlternative = vm::useText,
                 onUndo = vm::undoReplace,
+                onTranslateToArabic = { dismissKeyboard(); vm.translateToArabic() },
                 onTranslate = { dismissKeyboard(); vm.translate() },
                 onSaveAsMemo = { onSaveAsMemo(state.transcript) },
             )
@@ -291,6 +299,7 @@ private fun MicSection(
     state: TranslatorUiState,
     onMicClick: () -> Unit,
     onCancel: () -> Unit,
+    onSelectLanguage: (SpeechLanguage) -> Unit,
     onRetry: () -> Unit,
     onDismissError: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -298,6 +307,9 @@ private fun MicSection(
     val mic = state.mic
     SectionCard {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (state.speechAvailable) {
+                LanguageSelector(state, onSelectLanguage)
+            }
             val containerColor = when {
                 !state.speechAvailable -> MaterialTheme.colorScheme.surfaceContainerHighest
                 mic.isActive -> MaterialTheme.colorScheme.error
@@ -382,6 +394,15 @@ private fun MicSection(
                 }
             }
 
+            languageNoteRes(state)?.let { note ->
+                Text(
+                    text = stringResource(note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
             state.recognitionMode?.let { mode ->
                 Text(
                     text = recognitionModeText(mode, state.modeReason),
@@ -392,6 +413,46 @@ private fun MicSection(
             }
         }
     }
+}
+
+/** Auto (when the device supports it), Arabic, English. Locked while recording. */
+@Composable
+private fun LanguageSelector(state: TranslatorUiState, onSelect: (SpeechLanguage) -> Unit) {
+    val options = SpeechLanguage.entries.filter { it != SpeechLanguage.AUTO || state.autoDetectSupported }
+    val label = stringResource(R.string.language_label)
+    SingleChoiceSegmentedButtonRow(
+        Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = label },
+    ) {
+        options.forEachIndexed { index, language ->
+            SegmentedButton(
+                selected = state.language == language,
+                onClick = { onSelect(language) },
+                enabled = !state.mic.isActive,
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                icon = {},
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(language.labelRes()))
+            }
+        }
+    }
+}
+
+private fun SpeechLanguage.labelRes(): Int = when (this) {
+    SpeechLanguage.AUTO -> R.string.language_auto
+    SpeechLanguage.ARABIC -> R.string.language_arabic
+    SpeechLanguage.ENGLISH -> R.string.language_english
+}
+
+private fun languageNoteRes(state: TranslatorUiState): Int? = when {
+    !state.speechAvailable -> null
+    state.language == SpeechLanguage.ENGLISH -> R.string.language_note_english
+    state.language != SpeechLanguage.AUTO -> null
+    state.mic is MicState.Idle && state.heardLanguage == SpeechLanguage.ARABIC -> R.string.language_heard_arabic
+    state.mic is MicState.Idle && state.heardLanguage == SpeechLanguage.ENGLISH -> R.string.language_heard_english
+    else -> R.string.language_note_auto
 }
 
 @Composable
@@ -435,6 +496,7 @@ private fun TranscriptSection(
     onClear: () -> Unit,
     onAlternative: (String) -> Unit,
     onUndo: () -> Unit,
+    onTranslateToArabic: () -> Unit,
     onTranslate: () -> Unit,
     onSaveAsMemo: () -> Unit,
 ) {
@@ -493,6 +555,45 @@ private fun TranscriptSection(
                 }
             }
         }
+        state.machineTranslatedFrom?.let { english ->
+            Text(
+                stringResource(R.string.machine_translated_notice, english),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (state.toArabicAvailable && (state.canTranslateToArabic || state.isTranslatingToArabic)) {
+            OutlinedButton(
+                onClick = onTranslateToArabic,
+                enabled = state.canTranslateToArabic,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                if (state.isTranslatingToArabic) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.to_arabic_working))
+                } else {
+                    Icon(painterResource(R.drawable.ic_translate), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.to_arabic))
+                }
+            }
+        }
+        state.toArabicProblem?.let { problem ->
+            Text(
+                stringResource(
+                    when (problem) {
+                        ToArabicProblem.MODEL_DOWNLOAD -> R.string.to_arabic_err_download
+                        ToArabicProblem.FAILED -> R.string.to_arabic_err_failed
+                    },
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         Button(
             onClick = onTranslate,
             enabled = state.canTranslate,
@@ -547,6 +648,9 @@ private fun ResultSection(
             }
             outcome.result.unsupportedText.forEach { text ->
                 Text(stringResource(R.string.unsupported_label, text), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (TextScripts.of(outcome.result.input) == TextScript.LATIN) {
+                Text(stringResource(R.string.result_arabic_only), style = MaterialTheme.typography.bodyMedium)
             }
         }
         outcome.items.forEachIndexed { index, item ->

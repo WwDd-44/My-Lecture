@@ -2,6 +2,20 @@ package org.signbridge.app.speech
 
 import kotlinx.coroutines.flow.Flow
 
+/** What the recognizer listens for. Only Arabic has sign content; English is transcription only. */
+enum class SpeechLanguage(val primaryTag: String) {
+    /** Arabic or English, chosen by the recognizer. Needs [SpeechRecognitionEngine.supportsLanguageDetection]. */
+    AUTO("ar-SA"),
+    ARABIC("ar-SA"),
+    ENGLISH("en-US"),
+    ;
+
+    companion object {
+        /** Languages offered to automatic detection, primary first. */
+        val DETECTION_TAGS = listOf(ARABIC.primaryTag, ENGLISH.primaryTag)
+    }
+}
+
 enum class RecognitionMode {
     /** Audio is processed by an on-device model. */
     ON_DEVICE,
@@ -44,6 +58,9 @@ sealed interface SpeechEvent {
     data object SpeechEnded : SpeechEvent
     data class Partial(val text: String) : SpeechEvent
 
+    /** The recognizer reported the spoken language (automatic detection, Android 14+). BCP 47 tag. */
+    data class LanguageDetected(val languageTag: String) : SpeechEvent
+
     /** Terminal: best hypothesis first. */
     data class Final(val alternatives: List<String>) : SpeechEvent
 
@@ -59,11 +76,17 @@ interface SpeechRecognitionEngine {
     fun isAvailable(): Boolean
 
     /**
+     * True when the platform can ask the recognizer to detect and switch between
+     * languages ([SpeechLanguage.AUTO]). The recognizer itself may still ignore it.
+     */
+    fun supportsLanguageDetection(): Boolean
+
+    /**
      * Records one short utterance. Collecting starts the microphone; the flow
      * completes after a terminal event. Cancelling the collector stops
      * recognition and releases the microphone. Only one session may be active.
      */
-    fun recognize(languageTag: String): Flow<SpeechEvent>
+    fun recognize(language: SpeechLanguage): Flow<SpeechEvent>
 
     /** Stops recording and asks the active session to deliver its final result. */
     fun finishListening()

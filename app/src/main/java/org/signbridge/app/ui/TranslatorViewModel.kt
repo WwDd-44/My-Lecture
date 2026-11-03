@@ -16,7 +16,12 @@ import org.signbridge.app.speech.ModeReason
 import org.signbridge.app.speech.RecognitionMode
 import org.signbridge.app.speech.SpeechError
 import org.signbridge.app.speech.SpeechEvent
+import org.signbridge.app.speech.SpeechLanguage
 import org.signbridge.app.speech.SpeechRecognitionEngine
+import org.signbridge.app.text.TextScript
+import org.signbridge.app.text.TextScripts
+import org.signbridge.app.translation.EnglishToArabicTranslator
+import org.signbridge.app.translation.TextTranslationException
 import org.signbridge.app.translation.TranslationOutcome
 import org.signbridge.app.translation.Suggestion
 import org.signbridge.app.translation.SupportedSentences
@@ -37,6 +42,12 @@ enum class MicProblem {
     UNKNOWN,
 }
 
+enum class ToArabicProblem {
+    /** The English–Arabic model could not be downloaded (first use needs internet). */
+    MODEL_DOWNLOAD,
+    FAILED,
+}
+
 sealed interface MicState {
     data object Idle : MicState
     data object Starting : MicState
@@ -52,6 +63,12 @@ data class TranslatorUiState(
     val mic: MicState = MicState.Idle,
     val recognitionMode: RecognitionMode? = null,
     val modeReason: ModeReason? = null,
+    /** Language the next recording listens for. */
+    val language: SpeechLanguage = SpeechLanguage.ARABIC,
+    /** Whether [SpeechLanguage.AUTO] can be offered on this device. */
+    val autoDetectSupported: Boolean = false,
+    /** Language of the last recognition result (reported by the recognizer, else from its script); null if unclear. */
+    val heardLanguage: SpeechLanguage? = null,
     val partialTranscript: String = "",
     val transcript: String = "",
     val alternatives: List<String> = emptyList(),
@@ -70,9 +87,20 @@ data class TranslatorUiState(
     val suggestions: List<Suggestion> = emptyList(),
     /** Text that was in the field before a recognition result, suggestion or memo replaced it (for undo). */
     val replacedText: String? = null,
+    /** Whether English text can be machine-translated into Arabic on this build. */
+    val toArabicAvailable: Boolean = false,
+    val isTranslatingToArabic: Boolean = false,
+    val toArabicProblem: ToArabicProblem? = null,
+    /** English source of the machine-translated Arabic now in the field; null otherwise. */
+    val machineTranslatedFrom: String? = null,
 ) {
     val canTranslate: Boolean
         get() = transcript.isNotBlank() && !mic.isActive && !isTranslating && catalog is CatalogState.Ready
+
+    /** Offered whenever the field contains English (Latin) letters. */
+    val canTranslateToArabic: Boolean
+        get() = toArabicAvailable && !mic.isActive && !isTranslating && !isTranslatingToArabic &&
+            TextScripts.of(transcript).let { it == TextScript.LATIN || it == TextScript.MIXED }
 }
 
 class TranslatorViewModel(
@@ -80,18 +108,36 @@ class TranslatorViewModel(
     private val translation: TranslationService,
     private val catalog: CatalogProvider,
     val player: SignPlayer,
-    private val languageTag: String = DEFAULT_LANGUAGE_TAG,
+    private val toArabic: EnglishToArabicTranslator? = null,
+    initialLanguage: SpeechLanguage? = null,
+    /** Called when the user picks a language, so it can be remembered. */
+    private val onLanguageSelected: (SpeechLanguage) -> Unit = {},
     private val maxUtteranceMillis: Long = MAX_UTTERANCE_MILLIS,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(TranslatorUiState(speechAvailable = speech.isAvailable()))
+    private val _state = MutableStateFlow(
+        speech.supportsLanguageDetection().let { auto ->
+            TranslatorUiState(
+                speechAvailable = speech.isAvailable(),
+                // Arabic unless the user chose otherwise: many recognizers (e.g. Google's online
+                // service) ignore the detection request, so Auto is opt-in.
+                language = initialLanguage?.takeIf { it != SpeechLanguage.AUTO || auto } ?: SpeechLanguage.ARABIC,
+                autoDetectSupported = auto,
+                toArabicAvailable = toArabic != null,
+            )
+        },
+    )
     val state: StateFlow<TranslatorUiState> = _state.asStateFlow()
 
     private var listenJob: Job? = null
     private var translateJob: Job? = null
+    private var toArabicJob: Job? = null
 
     /** Incremented for every new or abandoned session; events from older sessions are ignored. */
     private var sessionId = 0L
+
+    /** Language tag reported by the recognizer during the current session, if any. */
+    private var detectedTag: String? = null
 
     init {
         viewModelScope.launch { catalog.state.collect { c -> _state.update { it.copy(catalog = c) } } }
@@ -99,6 +145,14 @@ class TranslatorViewModel(
     }
 
     // region Speech
+
+    fun selectLanguage(language: SpeechLanguage) {
+        val current = _state.value
+        if (current.mic.isActive || language == current.language) return
+        if (language == SpeechLanguage.AUTO && !current.autoDetectSupported) return
+        _state.update { it.copy(language = language) }
+        onLanguageSelected(language)
+    }
 
     /** Call only once microphone permission is granted. */
     fun startListening() {
@@ -109,6 +163,8 @@ class TranslatorViewModel(
         }
         player.pause()
         val id = ++sessionId
+        detectedTag = null
+        val language = _state.value.language
         _state.update { it.copy(mic = MicState.Starting, partialTranscript = "", alternatives = emptyList()) }
 
         listenJob = viewModelScope.launch {
@@ -117,7 +173,7 @@ class TranslatorViewModel(
                 if (id == sessionId) speech.finishListening()
             }
             try {
-                speech.recognize(languageTag).collect { event ->
+                speech.recognize(language).collect { event ->
                     if (id == sessionId) onSpeechEvent(event)
                 }
             } finally {
@@ -166,12 +222,15 @@ class TranslatorViewModel(
             }
             SpeechEvent.SpeechEnded -> _state.update { it.copy(mic = MicState.Processing) }
             is SpeechEvent.Partial -> _state.update { it.copy(partialTranscript = event.text) }
+            is SpeechEvent.LanguageDetected -> detectedTag = event.languageTag
             is SpeechEvent.Final -> _state.update {
                 val best = event.alternatives.first()
                 it.copy(
                     mic = MicState.Idle,
                     partialTranscript = "",
                     transcript = best,
+                    heardLanguage = heardLanguage(detectedTag, best),
+                    machineTranslatedFrom = null,
                     alternatives = event.alternatives.distinct().take(MAX_ALTERNATIVES),
                     outcomeIsStale = it.outcome != null && best.trim() != it.outcome.result.input,
                     replacedText = it.transcript.takeIf { old -> old.isNotBlank() && old != best },
@@ -196,6 +255,8 @@ class TranslatorViewModel(
                 outcomeIsStale = it.outcome != null && text.trim() != it.outcome.result.input,
                 // Once the user edits, undoing would discard their edit.
                 replacedText = null,
+                toArabicProblem = null,
+                machineTranslatedFrom = it.machineTranslatedFrom.takeIf { text.isNotBlank() },
             )
         }
     }
@@ -213,6 +274,8 @@ class TranslatorViewModel(
                 transcript = text,
                 outcomeIsStale = it.outcome != null && text.trim() != it.outcome.result.input,
                 replacedText = it.transcript.takeIf { old -> old.isNotBlank() },
+                toArabicProblem = null,
+                machineTranslatedFrom = null,
             )
         }
     }
@@ -225,7 +288,42 @@ class TranslatorViewModel(
                 transcript = previous,
                 outcomeIsStale = it.outcome != null && previous.trim() != it.outcome.result.input,
                 replacedText = null,
+                machineTranslatedFrom = null,
             )
+        }
+    }
+
+    /**
+     * Machine-translates the English in the field into Arabic and puts the result in the
+     * field (undoable), so it can then be matched to Arabic sign phrases. Nothing is
+     * translated to signs or played until the user asks.
+     */
+    fun translateToArabic() {
+        val translator = toArabic ?: return
+        val current = _state.value
+        if (!current.canTranslateToArabic) return
+        val english = current.transcript.trim()
+        _state.update { it.copy(isTranslatingToArabic = true, toArabicProblem = null) }
+
+        toArabicJob = viewModelScope.launch {
+            val arabic = try {
+                translator.toArabic(english)
+            } catch (e: TextTranslationException) {
+                val problem = if (e.modelDownload) ToArabicProblem.MODEL_DOWNLOAD else ToArabicProblem.FAILED
+                _state.update { it.copy(toArabicProblem = problem) }
+                return@launch
+            } finally {
+                _state.update { it.copy(isTranslatingToArabic = false) }
+            }
+            // Ignore the result if the user changed the text or started recording meanwhile.
+            val now = _state.value
+            if (now.transcript.trim() != english || now.mic.isActive) return@launch
+            if (arabic.isBlank()) {
+                _state.update { it.copy(toArabicProblem = ToArabicProblem.FAILED) }
+                return@launch
+            }
+            useText(arabic)
+            _state.update { it.copy(machineTranslatedFrom = english) }
         }
     }
 
@@ -308,18 +406,33 @@ class TranslatorViewModel(
 
     override fun onCleared() {
         sessionId++
+        toArabicJob?.cancel()
+        toArabic?.close()
         player.release()
     }
 
     // endregion
 
     companion object {
-        const val DEFAULT_LANGUAGE_TAG = "ar-SA"
         const val MAX_UTTERANCE_MILLIS = 15_000L
         const val MAX_ALTERNATIVES = 4
 
         /** Maps SpeechRecognizer RMS dB (roughly -2..10) to 0..1 for the level meter. */
         fun normalizeLevel(rmsDb: Float): Float = ((rmsDb + 2f) / 12f).coerceIn(0f, 1f)
+
+        /** The recognizer's report wins; otherwise the result's alphabet decides. Mixed text stays unknown. */
+        fun heardLanguage(detectedTag: String?, text: String): SpeechLanguage? {
+            val reported = detectedTag?.substringBefore('-')?.substringBefore('_')?.lowercase()
+            return when {
+                reported == "ar" -> SpeechLanguage.ARABIC
+                reported == "en" -> SpeechLanguage.ENGLISH
+                else -> when (TextScripts.of(text)) {
+                    TextScript.ARABIC -> SpeechLanguage.ARABIC
+                    TextScript.LATIN -> SpeechLanguage.ENGLISH
+                    TextScript.MIXED, TextScript.NONE -> null
+                }
+            }
+        }
 
         private fun SpeechError.toProblem(): MicProblem = when (this) {
             SpeechError.NO_MATCH -> MicProblem.NO_MATCH

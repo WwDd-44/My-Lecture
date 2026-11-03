@@ -82,9 +82,11 @@ They are never wiped, and the app is never uninstalled.
 | Area | What it does |
 |---|---|
 | Speech input | Large microphone button with idle / preparing / listening (level meter) / processing / error states. Microphone permission is requested only on first tap. One short utterance per tap (auto-stops after 15 s); tap again to finish early, or tap "إلغاء" to cancel. |
-| Recognition mode | Uses Android `SpeechRecognizer` with `ar-SA`. On Android 13+ it uses the **on-device** recognizer when an Arabic model is installed. On Android 12 it tries on-device and falls back if Arabic is rejected. Otherwise it uses the **system recognition service** and tells the user it may send audio over the network. |
+| Speech language | Selector above the microphone: **العربية** (default), **English** and, on Android 14+, **تلقائي** (Auto). Auto asks the recognizer to detect and switch between Arabic and English, but it is **experimental**: Google's online speech service ignored it in testing and kept recognizing Arabic, so pick English explicitly for English speech. The choice is remembered between launches and locked while recording. In Auto, the app shows the language it heard (the recognizer's report, else the alphabet of the result). |
+| Recognition mode | Uses Android `SpeechRecognizer` with the selected language (`ar-SA` or `en-US`). On Android 13+ it uses the **on-device** recognizer when an Arabic model is installed. On Android 12 it tries on-device and falls back if Arabic is rejected. Otherwise it uses the **system recognition service** and tells the user it may send audio over the network. |
 | Transcript | The final transcript goes into an editable field, with alternative hypotheses offered as chips. Nothing is translated until the user taps **ترجم**. A speech error leaves the typed text untouched. When a recognition result, a chosen sentence or a memo replaces existing text, the old text is shown with **تراجع** (undo). |
 | Text input | Typing works without microphone permission or any recognition service. |
+| English → Arabic | Sign clips exist for Arabic phrases only. Whenever the field contains English (Latin letters), **ترجمة إلى العربية** machine-translates it to Arabic with Google ML Kit's on-device translator and puts the result in the editable field (with undo and a "machine translation, review it" note). The user then taps **ترجم إلى لغة الإشارة** as usual. The English–Arabic model (about 30 MB) is downloaded on first use, which needs internet; after that translation runs offline and the text stays on the device. Machine translation is a suggestion, not a reviewed translation, and won't always match a catalog phrase word for word. |
 | Matching | Whole-phrase, longest-first matching of approved phrases and aliases after conservative Arabic normalization (diacritics, punctuation and hamza alef forms only; `ة/ه` and `ى/ي` stay distinct, see [CONTENT_GUIDE.md](docs/CONTENT_GUIDE.md)). The result lists the matched content IDs and the unsupported text, in order. No words are dropped. |
 | Result states | Complete translation · phrase known but no reviewed video · playback test only · educational preview · several separate phrases (not a sentence) · partial (unsupported words) · unsupported. |
 | Unsupported sentences | Says clearly that no supported sentence matches, offers supported sentences that differ only in `ة/ه` or `ى/ي` spelling or share whole words with the input (labelled as alternatives, *not* a match or the same meaning) and opens a searchable list of all supported sentences. Choosing one only fills the text field (with undo); it never translates or plays by itself. Local rules only: no LLM, embeddings or remote service. |
@@ -95,9 +97,11 @@ They are never wiped, and the app is never uninstalled.
 | Content | `catalog.json` is validated and imported into Room. A catalog can be bundled in the APK or pushed to the device folder without a rebuild. See [docs/CONTENT_GUIDE.md](docs/CONTENT_GUIDE.md). |
 | UI | Arabic, forced RTL, Material 3 with a fixed deep-teal / warm-white / mint palette (light and dark; main text and button pairs meet WCAG AA contrast). Two destinations in a bottom bar: **الترجمة** and **مذكراتي**. Rounded cards, large microphone control, touch targets of at least 48dp, content descriptions on icon buttons and TalkBack live regions for status changes. The result and the playing video scroll into view automatically, and on small screens the video height is capped so the label, the whole video and its controls fit on screen together. |
 
-No backend, accounts, paid APIs or avatar. The app doesn't request the
-`INTERNET` permission. Only the system speech service (outside the app) may use
-the network.
+No backend, accounts, paid APIs or avatar. The app's only network use is ML
+Kit downloading the English–Arabic translation model on first use (ML Kit adds
+the `INTERNET` and `ACCESS_NETWORK_STATE` permissions); the translated text
+itself is never sent anywhere. The system speech service (outside the app) may
+also use the network.
 
 ## Manual setup (alternative to the scripts)
 
@@ -353,9 +357,10 @@ Typed input (steps 10–11) always works, even if speech does not.
 
 ```
 app/src/main/java/org/signbridge/app/
-├── speech/        SpeechRecognitionEngine (interface) ← AndroidSpeechRecognitionEngine
-├── text/          ArabicNormalizer (pure Kotlin)
+├── speech/        SpeechRecognitionEngine (interface) ← AndroidSpeechRecognitionEngine; SpeechLanguage + SpeechLanguagePreference
+├── text/          ArabicNormalizer, TextScripts (Arabic / Latin / mixed) (pure Kotlin)
 ├── translation/   PhraseTranslator (interface) ← CatalogPhraseTranslator → PhraseMatcher; SupportedSentences (search/suggest)
+│                  EnglishToArabicTranslator (interface) ← MlKitEnglishToArabicTranslator
 │                  TranslationResult (matched IDs + unsupported text), TranslationOutcome/Verdict
 │                  TranslationService (interface) ← DefaultTranslationService
 ├── media/         MediaResolver (interface) ← ContentMediaResolver; MediaPolicy (pure, single gate)
@@ -397,6 +402,7 @@ only replace catalog tables. Migrations are tested on a device by
 | Room | 2.8.5 | via KSP |
 | Media3 | 1.11.1 | |
 | kotlinx-coroutines / serialization | 1.10.2 / 1.9.0 | |
+| ML Kit Translate | 17.0.3 | Latest on Google's Maven (checked 2026-11-03). On-device English → Arabic. Adds a native library of about 17 MB per CPU type: the debug APK, which bundles all four, is about 81 MB; an App Bundle install only gets the phone's own type. |
 
 Moving to AGP 9 means raising compileSdk to 37 and switching to AGP's built-in
 Kotlin support. Treat that as a separate upgrade step.
@@ -418,6 +424,7 @@ path-length note above).
 | `lintDebug` | ✅ No issues found |
 | Emulator (API 36 Google APIs x86_64, WHPX) | ✅ App launches without crashes; Arabic RTL layout; "sign video not supplied" result for `السلام عليكم`; playback-test clip plays with warning banner, pause/play, replay and 0.5× speed; mic permission requested on first tap; listening state with level meter and cancel; mode note correctly reported the system service (no on-device Arabic on that image); pressing Home stopped the active `VOICE_RECOGNITION` recording (confirmed in `dumpsys audio`) and the app came back idle. **Note:** that run used `-no-audio`, so it checked UI states and microphone release only, not speech. |
 | Emulator with `-allow-host-audio` | ⚠️ Partial. Host microphone input enabled (emulator log: "Allowing host microphone input"), and a session opened an active `VOICE_RECOGNITION` recording through *Speech Services by Google*. The emulator was closed before a result came back, so Arabic transcription was not verified in that run. |
+| Speech language selector and English → Arabic (2026-11-03, same AVD) | ✅ Tested by hand by the project owner: English speech is transcribed when **English** is selected, and **ترجمة إلى العربية** downloaded the ML Kit model and produced Arabic that could then be translated to sign language. ⚠️ **Auto** did not switch languages with the online Google recognizer (English speech stayed in Arabic), so it is marked experimental and Arabic is the default. 112 unit tests passed and lint reported no issues. |
 | Live Arabic speech (2026-11-03, AVD `MyLecture_API36`, emulator started from Android Studio) | ✅ Arabic speech was transcribed and the flow worked end to end, tested by hand by the project owner on the laptop microphone. The app requested `ar-SA`; recognition ran through the **online** Google service, since the image has no offline Arabic pack. It needed both the Windows default input set to the real microphone and the emulator's *Virtual microphone uses host audio input* switch on. With either missing, the service returned `NO_SPEECH_DETECTED`. |
 
 **Isharah educational previews (2026-10-21, AVD `MyLecture_API36`, API 36):**

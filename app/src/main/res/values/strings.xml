@@ -32,6 +32,15 @@
     <string name="mode_reason_failed">تعذّر التعرف على الجهاز بالعربية.</string>
     <string name="mode_reason_none">لا يتوفر تعرّف على الجهاز.</string>
 
+    <string name="language_label">لغة الكلام</string>
+    <string name="language_auto">تلقائي</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_english">English</string>
+    <string name="language_note_auto">تجريبي: يعمل فقط إن دعمت خدمة التعرف في جهازك اكتشاف اللغة، وكثير منها لا يدعمه. إن لم يُكتب كلامك الإنجليزي صحيحًا فاختر English.</string>
+    <string name="language_note_english">فيديوهات الإشارة للعبارات العربية؛ بعد التسجيل اضغط «ترجمة إلى العربية».</string>
+    <string name="language_heard_arabic">اللغة المكتشفة: العربية</string>
+    <string name="language_heard_english">اللغة المكتشفة: الإنجليزية. اضغط «ترجمة إلى العربية» للحصول على الإشارة.</string>
+
     <!-- Microphone errors -->
     <string name="err_permission_denied">لم يُمنح إذن الميكروفون. يمكنك كتابة النص بدلًا من ذلك.</string>
     <string name="err_permission_permanent">إذن الميكروفون مرفوض. فعّله من إعدادات التطبيق أو اكتب النص يدويًا.</string>
@@ -41,7 +50,7 @@
     <string name="err_network">تعذّر الاتصال بخدمة التعرف على الكلام. تحقّق من الإنترنت أو اكتب النص.</string>
     <string name="err_audio">حدث خطأ في تسجيل الصوت.</string>
     <string name="err_busy">خدمة التعرف مشغولة. انتظر لحظة ثم حاول مجددًا.</string>
-    <string name="err_language">اللغة العربية غير متاحة في خدمة التعرف على هذا الجهاز.</string>
+    <string name="err_language">اللغة المختارة غير متاحة في خدمة التعرف على هذا الجهاز. جرّب لغة أخرى أو اكتب النص.</string>
     <string name="err_server">حدث خطأ في خدمة التعرف على الكلام.</string>
     <string name="err_unknown">تعذّر التعرف على الكلام. حاول مرة أخرى.</string>
 
@@ -66,6 +75,7 @@
     <string name="verdict_unsupported">لا توجد عبارة مدعومة تطابق هذا النص.</string>
     <string name="verdict_empty">اكتب نصًا أو سجّل كلامًا أولًا.</string>
     <string name="unsupported_label">غير مدعوم: «%1$s»</string>
+    <string name="result_arabic_only">هذا النص بالإنجليزية، وفيديوهات الإشارة متاحة للعبارات العربية فقط. اضغط «ترجمة إلى العربية» أعلاه ثم ترجم مرة أخرى.</string>
     <string name="item_matched_alias">طابقت الصيغة البديلة «%1$s»</string>
     <string name="item_id">المعرّف: %1$s</string>
     <string name="demo_badge">سجل تجريبي</string>
@@ -118,6 +128,11 @@
     <!-- Transcript actions -->
     <string name="replaced_notice">استُبدل النص السابق: «%1$s»</string>
     <string name="undo">تراجع</string>
+    <string name="to_arabic">ترجمة إلى العربية</string>
+    <string name="to_arabic_working">جارٍ الترجمة إلى العربية…</string>
+    <string name="to_arabic_err_download">تعذّر تنزيل نموذج الترجمة (يلزم الإنترنت في المرة الأولى فقط). حاول مرة أخرى.</string>
+    <string name="to_arabic_err_failed">تعذّرت الترجمة إلى العربية. حاول مرة أخرى أو اكتب النص بالعربية.</string>
+    <string name="machine_translated_notice">ترجمة آلية من الإنجليزية «%1$s». راجعها وعدّلها قبل الترجمة إلى لغة الإشارة.</string>
     <string name="save_as_memo">حفظ كمذكرة</string>
 
     <!-- Supported alternatives -->

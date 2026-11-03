@@ -33,8 +33,11 @@ import org.signbridge.app.playback.PlaybackState
 import org.signbridge.app.playback.SignPlayer
 import org.signbridge.app.speech.SpeechError
 import org.signbridge.app.speech.SpeechEvent
+import org.signbridge.app.speech.SpeechLanguage
 import org.signbridge.app.speech.SpeechRecognitionEngine
+import org.signbridge.app.translation.EnglishToArabicTranslator
 import org.signbridge.app.translation.PhraseMatcher
+import org.signbridge.app.translation.TextTranslationException
 import org.signbridge.app.translation.SuggestionKind
 import org.signbridge.app.translation.TranslationOutcome
 import org.signbridge.app.translation.TranslationService
@@ -43,17 +46,20 @@ import org.signbridge.app.translation.Verdict
 @OptIn(ExperimentalCoroutinesApi::class)
 class TranslatorViewModelTest {
 
-    private class FakeSpeech : SpeechRecognitionEngine {
+    private class FakeSpeech(private val autoDetect: Boolean = true) : SpeechRecognitionEngine {
         val sessions = mutableListOf<Channel<SpeechEvent>>()
+        val languages = mutableListOf<SpeechLanguage>()
         var active = 0
         var finishCalls = 0
 
         override fun isAvailable() = true
+        override fun supportsLanguageDetection() = autoDetect
         override fun finishListening() {
             finishCalls++
         }
 
-        override fun recognize(languageTag: String): Flow<SpeechEvent> = flow {
+        override fun recognize(language: SpeechLanguage): Flow<SpeechEvent> = flow {
+            languages += language
             val channel = Channel<SpeechEvent>(Channel.UNLIMITED)
             sessions += channel
             active++
@@ -90,6 +96,28 @@ class TranslatorViewModelTest {
         override fun restoreAfterBackground() = Unit
         override fun release() {
             released = true
+        }
+    }
+
+    private class FakeToArabic : EnglishToArabicTranslator {
+        var gate: CompletableDeferred<Unit>? = null
+        var failure: TextTranslationException? = null
+        val requests = mutableListOf<String>()
+        var closed = false
+
+        override suspend fun toArabic(english: String): String {
+            requests += english
+            gate?.await()
+            failure?.let { throw it }
+            return when (english.lowercase()) {
+                "good morning" -> "صباح الخير"
+                "peace be upon you" -> "السلام عليكم"
+                else -> "نص مترجم"
+            }
+        }
+
+        override fun close() {
+            closed = true
         }
     }
 
@@ -142,6 +170,136 @@ class TranslatorViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `Arabic is the default language and auto is opt-in where detection is supported`() {
+        assertEquals(SpeechLanguage.ARABIC, vm.state.value.language)
+        assertTrue(vm.state.value.autoDetectSupported)
+        vm.selectLanguage(SpeechLanguage.AUTO)
+        assertEquals(SpeechLanguage.AUTO, vm.state.value.language)
+        val noAuto = TranslatorViewModel(FakeSpeech(autoDetect = false), translation, catalog, player)
+        assertFalse(noAuto.state.value.autoDetectSupported)
+    }
+
+    @Test
+    fun `remembered auto falls back to Arabic on a device without detection`() {
+        val noAuto = TranslatorViewModel(
+            FakeSpeech(autoDetect = false), translation, catalog, player, initialLanguage = SpeechLanguage.AUTO,
+        )
+        assertEquals(SpeechLanguage.ARABIC, noAuto.state.value.language)
+        noAuto.selectLanguage(SpeechLanguage.AUTO)
+        assertEquals(SpeechLanguage.ARABIC, noAuto.state.value.language)
+    }
+
+    @Test
+    fun `selected language is used for recording and remembered`() = runTest {
+        val remembered = mutableListOf<SpeechLanguage>()
+        vm = TranslatorViewModel(speech, translation, catalog, player, onLanguageSelected = { remembered += it })
+        vm.selectLanguage(SpeechLanguage.ENGLISH)
+        vm.startListening()
+        assertEquals(listOf(SpeechLanguage.ENGLISH), speech.languages)
+        assertEquals(listOf(SpeechLanguage.ENGLISH), remembered)
+    }
+
+    @Test
+    fun `language cannot change while recording`() = runTest {
+        vm.startListening()
+        vm.selectLanguage(SpeechLanguage.ENGLISH)
+        assertEquals(SpeechLanguage.ARABIC, vm.state.value.language)
+    }
+
+    private fun vmWithToArabic(toArabic: FakeToArabic) =
+        TranslatorViewModel(speech, translation, catalog, player, toArabic = toArabic)
+
+    @Test
+    fun `English text is offered and machine-translated into the editable field without translating to signs`() = runTest {
+        val toArabic = FakeToArabic()
+        vm = vmWithToArabic(toArabic)
+        vm.onTranscriptChange("Good morning")
+        assertTrue(vm.state.value.canTranslateToArabic)
+
+        vm.translateToArabic()
+
+        val state = vm.state.value
+        assertEquals("صباح الخير", state.transcript)
+        assertEquals("Good morning", state.replacedText)
+        assertEquals("Good morning", state.machineTranslatedFrom)
+        assertNull(state.outcome)
+        assertTrue(player.played.isEmpty())
+        assertFalse(state.canTranslateToArabic) // now Arabic
+
+        vm.undoReplace()
+        assertEquals("Good morning", vm.state.value.transcript)
+        assertNull(vm.state.value.machineTranslatedFrom)
+    }
+
+    @Test
+    fun `machine-translated Arabic then matches a sign phrase when the user translates`() = runTest {
+        vm = vmWithToArabic(FakeToArabic())
+        vm.onTranscriptChange("Peace be upon you")
+        vm.translateToArabic()
+        vm.translate()
+        val outcome = vm.state.value.outcome!!
+        assertEquals("السلام عليكم", outcome.result.input)
+        assertEquals(listOf("greeting.salam"), outcome.items.map { it.contentId })
+    }
+
+    @Test
+    fun `translate to Arabic is not offered for Arabic text or without a translator`() {
+        vm = vmWithToArabic(FakeToArabic())
+        vm.onTranscriptChange("السلام عليكم")
+        assertFalse(vm.state.value.canTranslateToArabic)
+        vm.onTranscriptChange("الـ project جاهز")
+        assertTrue(vm.state.value.canTranslateToArabic)
+
+        val plain = TranslatorViewModel(speech, translation, catalog, player)
+        plain.onTranscriptChange("Good morning")
+        assertFalse(plain.state.value.canTranslateToArabic)
+    }
+
+    @Test
+    fun `model download failure keeps the English text and reports the problem`() = runTest {
+        val toArabic = FakeToArabic().apply { failure = TextTranslationException(modelDownload = true, cause = null) }
+        vm = vmWithToArabic(toArabic)
+        vm.onTranscriptChange("Good morning")
+        vm.translateToArabic()
+        assertEquals("Good morning", vm.state.value.transcript)
+        assertEquals(ToArabicProblem.MODEL_DOWNLOAD, vm.state.value.toArabicProblem)
+        assertFalse(vm.state.value.isTranslatingToArabic)
+    }
+
+    @Test
+    fun `machine translation is discarded if the text changed meanwhile`() = runTest {
+        val toArabic = FakeToArabic().apply { gate = CompletableDeferred() }
+        vm = vmWithToArabic(toArabic)
+        vm.onTranscriptChange("Good morning")
+        vm.translateToArabic()
+        assertTrue(vm.state.value.isTranslatingToArabic)
+        vm.onTranscriptChange("Good evening")
+        toArabic.gate!!.complete(Unit)
+        assertEquals("Good evening", vm.state.value.transcript)
+        assertNull(vm.state.value.machineTranslatedFrom)
+    }
+
+    @Test
+    fun `heard language comes from the recognizer report, else from the result's alphabet`() = runTest {
+        vm.startListening()
+        speech.sessions.last().send(SpeechEvent.LanguageDetected("en-US"))
+        speech.sessions.last().send(SpeechEvent.Final(listOf("good morning")))
+        assertEquals(SpeechLanguage.ENGLISH, vm.state.value.heardLanguage)
+
+        vm.startListening()
+        speech.sessions.last().send(SpeechEvent.Final(listOf("صباح الخير")))
+        assertEquals(SpeechLanguage.ARABIC, vm.state.value.heardLanguage)
+
+        vm.startListening()
+        speech.sessions.last().send(SpeechEvent.Final(listOf("hello there")))
+        assertEquals(SpeechLanguage.ENGLISH, vm.state.value.heardLanguage)
+
+        vm.startListening()
+        speech.sessions.last().send(SpeechEvent.Final(listOf("الـ project جاهز")))
+        assertNull(vm.state.value.heardLanguage)
     }
 
     @Test

@@ -25,6 +25,11 @@ Prepared steps. Do them on the presenting laptop the day before.
    (it resets on every restart). Both are needed. Keep internet on: the
    emulator has no offline Arabic. Speak one sentence as a rehearsal, and keep
    the typed fallback ready.
+   Leave the language on **العربية** (the default); **تلقائي** (Auto) did not
+   switch to English with the online recognizer. For English, select
+   **English**.
+   Also rehearse **ترجمة إلى العربية** once with an English sentence, so the
+   English–Arabic translation model (about 30 MB) is downloaded before the demo.
 4. Keep the emulator window open. Closing it shuts the virtual phone down;
    rerunning `run-android.ps1` reopens it with memos and content kept.
 5. Typing Arabic: the laptop keyboard can't type Arabic into the emulator.
@@ -62,6 +67,7 @@ physical phone was tested. "Passed" means it was observed in that environment.
 | Typed input → editable transcript → matching preview with explicit **عرض** | Passed | UI automation: preview verdict, play button shown, no auto-play |
 | Correcting a transcript (partial → corrected → match) | Passed | «أين الحمام يا صديقي» gave a partial result. After deleting two words, «أين الحمام» matched the dataset's hamza-less spelling. |
 | Speech-error recovery (typed text kept and editable) | Unit-tested; **emulator verification pending** | `TranslatorViewModelTest`; no recognition error was triggered on the emulator |
+| English speech (language set to English) and English → Arabic machine translation | **Passed on 2026-11-03** | Tested by hand by the project owner. Auto language detection did not switch with the online recognizer, so it is experimental and Arabic is the default. |
 | Live Arabic transcription | **Passed on 2026-11-03** (emulator, online recognition) | Tested by hand by the project owner with the laptop microphone. Needed host audio on in the emulator and the real mic as the Windows default input; without them the service returned `NO_SPEECH_DETECTED`. Not tested on a physical phone. |
 | Microphone permission prompt | **Not reverified in this run** | Tested in an earlier milestone. In this run the permission was granted with `adb shell pm grant`, so the prompt wasn't shown. |
 | Conservative normalization: diacritics, punctuation and hamza alef forms only; ة≠ه, ى≠ي | Passed | `ArabicNormalizerTest` (incl. documented alef ambiguity and ة/ه regression pairs), `PhraseMatcherTest`, `CatalogValidatorTest` |

@@ -22,6 +22,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import org.signbridge.app.playback.ExoSignPlayer
 import org.signbridge.app.speech.AndroidSpeechRecognitionEngine
+import org.signbridge.app.speech.SpeechLanguagePreference
+import org.signbridge.app.translation.MlKitEnglishToArabicTranslator
 import org.signbridge.app.ui.MemosScreen
 import org.signbridge.app.ui.MemosViewModel
 import org.signbridge.app.ui.TranslatorScreen
@@ -33,11 +35,15 @@ class MainActivity : ComponentActivity() {
     private val viewModelFactory = viewModelFactory {
         initializer {
             val container = (application as SignBridgeApp).container
+            val languagePreference = SpeechLanguagePreference(application)
             TranslatorViewModel(
                 speech = AndroidSpeechRecognitionEngine(application),
                 translation = container.translation,
                 catalog = container.catalog,
                 player = ExoSignPlayer(application),
+                toArabic = MlKitEnglishToArabicTranslator(),
+                initialLanguage = languagePreference.get(),
+                onLanguageSelected = languagePreference::set,
             )
         }
         initializer {

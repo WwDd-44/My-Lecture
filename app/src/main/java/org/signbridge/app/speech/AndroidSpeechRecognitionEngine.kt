@@ -33,6 +33,10 @@ import kotlin.coroutines.resume
  * - Android 12: tries the on-device recognizer and falls back if it rejects the language.
  * - Otherwise: uses the system recognition service, which may use the network.
  *
+ * Mode selection checks the language's primary tag (Arabic for [SpeechLanguage.AUTO]).
+ * On Android 14+, AUTO also asks the recognizer to detect and switch between Arabic
+ * and English; recognizers that don't implement this simply recognize Arabic.
+ *
  * All SpeechRecognizer calls happen on the main thread, as the platform requires.
  */
 class AndroidSpeechRecognitionEngine(context: Context) : SpeechRecognitionEngine {
@@ -49,24 +53,28 @@ class AndroidSpeechRecognitionEngine(context: Context) : SpeechRecognitionEngine
         activeRecognizer?.stopListening()
     }
 
-    override fun recognize(languageTag: String): Flow<SpeechEvent> = flow {
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    override fun supportsLanguageDetection(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+
+    override fun recognize(language: SpeechLanguage): Flow<SpeechEvent> = flow {
         if (!isAvailable()) {
             emit(SpeechEvent.Failed(SpeechError.SERVICE_UNAVAILABLE))
             return@flow
         }
-        val (mode, reason) = chooseMode(languageTag)
+        val (mode, reason) = chooseMode(language.primaryTag)
         if (mode == RecognitionMode.ON_DEVICE) {
             var fallBack = false
-            session(RecognitionMode.ON_DEVICE, reason, languageTag).collect { event ->
+            session(RecognitionMode.ON_DEVICE, reason, language).collect { event ->
                 if (event is SpeechEvent.Failed && event.error in LANGUAGE_ERRORS) fallBack = true else emit(event)
             }
             if (fallBack && SpeechRecognizer.isRecognitionAvailable(context)) {
-                emitAll(session(RecognitionMode.SYSTEM_SERVICE, ModeReason.ON_DEVICE_FAILED, languageTag))
+                emitAll(session(RecognitionMode.SYSTEM_SERVICE, ModeReason.ON_DEVICE_FAILED, language))
             } else if (fallBack) {
                 emit(SpeechEvent.Failed(SpeechError.LANGUAGE_UNAVAILABLE))
             }
         } else {
-            emitAll(session(RecognitionMode.SYSTEM_SERVICE, reason, languageTag))
+            emitAll(session(RecognitionMode.SYSTEM_SERVICE, reason, language))
         }
     }.flowOn(Dispatchers.Main.immediate)
 
@@ -92,7 +100,7 @@ class AndroidSpeechRecognitionEngine(context: Context) : SpeechRecognitionEngine
             return withTimeoutOrNull(SUPPORT_CHECK_TIMEOUT_MS) {
                 suspendCancellableCoroutine { cont ->
                     recognizer.checkRecognitionSupport(
-                        buildIntent(languageTag, RecognitionMode.ON_DEVICE),
+                        buildIntent(languageTag, RecognitionMode.ON_DEVICE, detectLanguage = false),
                         ContextCompat.getMainExecutor(context),
                         object : RecognitionSupportCallback {
                             override fun onSupportResult(support: RecognitionSupport) {
@@ -118,7 +126,7 @@ class AndroidSpeechRecognitionEngine(context: Context) : SpeechRecognitionEngine
         }
     }
 
-    private fun session(mode: RecognitionMode, reason: ModeReason, languageTag: String): Flow<SpeechEvent> =
+    private fun session(mode: RecognitionMode, reason: ModeReason, language: SpeechLanguage): Flow<SpeechEvent> =
         callbackFlow {
             val recognizer = if (mode == RecognitionMode.ON_DEVICE && isOnDeviceAvailable()) {
                 SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
@@ -162,10 +170,18 @@ class AndroidSpeechRecognitionEngine(context: Context) : SpeechRecognitionEngine
                 }
 
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+                // Android 14+, only when language detection was requested.
+                override fun onLanguageDetection(results: Bundle) {
+                    results.getString(DETECTED_LANGUAGE)
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { trySend(SpeechEvent.LanguageDetected(it)) }
+                }
             })
 
             trySend(SpeechEvent.SessionStarted(mode, reason))
-            recognizer.startListening(buildIntent(languageTag, mode))
+            val detect = language == SpeechLanguage.AUTO && supportsLanguageDetection()
+            recognizer.startListening(buildIntent(language.primaryTag, mode, detect))
 
             // Runs on completion and on cancellation (e.g. app backgrounded): frees the microphone.
             // Callbacks arriving after this point go to a closed channel and are ignored.
@@ -176,7 +192,7 @@ class AndroidSpeechRecognitionEngine(context: Context) : SpeechRecognitionEngine
             }
         }.buffer(Channel.UNLIMITED)
 
-    private fun buildIntent(languageTag: String, mode: RecognitionMode) =
+    private fun buildIntent(languageTag: String, mode: RecognitionMode, detectLanguage: Boolean) =
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
@@ -184,6 +200,13 @@ class AndroidSpeechRecognitionEngine(context: Context) : SpeechRecognitionEngine
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, MAX_ALTERNATIVES)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
             if (mode == RecognitionMode.ON_DEVICE) putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            if (detectLanguage && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val allowed = ArrayList(SpeechLanguage.DETECTION_TAGS)
+                putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_DETECTION, true)
+                putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_DETECTION_ALLOWED_LANGUAGES, allowed)
+                putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH, RecognizerIntent.LANGUAGE_SWITCH_BALANCED)
+                putStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES, allowed)
+            }
         }
 
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
@@ -208,6 +231,9 @@ class AndroidSpeechRecognitionEngine(context: Context) : SpeechRecognitionEngine
         const val ERROR_SERVER_DISCONNECTED = 11
         const val ERROR_LANGUAGE_NOT_SUPPORTED = 12
         const val ERROR_LANGUAGE_UNAVAILABLE = 13
+
+        // SpeechRecognizer.DETECTED_LANGUAGE (API 34); only read in a callback that API 34+ invokes.
+        const val DETECTED_LANGUAGE = "detected_language"
 
         val LANGUAGE_ERRORS = setOf(SpeechError.LANGUAGE_UNSUPPORTED, SpeechError.LANGUAGE_UNAVAILABLE)
 
